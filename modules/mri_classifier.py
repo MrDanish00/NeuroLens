@@ -1,0 +1,173 @@
+"""
+NeuroLens AI — MRI Classifier (Inference)
+==========================================
+Responsible for:
+  - Loading the trained Keras model (once, using caching).
+  - Running prediction on a preprocessed image.
+  - Returning the predicted class label and confidence score.
+
+This module only handles inference.  Training is handled separately in
+training/train_model.py so the two concerns stay independent.
+"""
+
+import json
+import logging
+import os
+from functools import lru_cache
+from typing import Optional
+
+import numpy as np
+
+from config.settings import (
+    MRI_CLASSES,
+    MRI_IMAGE_SIZE,
+    MODEL_PATH,
+    METRICS_PATH,
+)
+from modules.image_preprocessing import (
+    load_image_from_bytes,
+    preprocess_for_inference,
+)
+
+logger = logging.getLogger(__name__)
+
+
+@lru_cache(maxsize=1)
+def _load_model():
+    """
+    Load the trained Keras model from disk.
+
+    @lru_cache(maxsize=1) means the model is loaded exactly once per
+    process and then reused — reloading on every request would be slow
+    and wasteful.  Streamlit's caching decorators could also be used here,
+    but lru_cache keeps this module independent from Streamlit.
+
+    Returns the loaded model, or None if the file does not exist.
+    """
+    # Import TensorFlow inside the function so the rest of the module can
+    # still be imported even when TensorFlow is not installed (e.g. during
+    # unit tests that only test helper functions).
+    try:
+        import tensorflow as tf  # noqa: F401 — needed for model loading
+        from tensorflow import keras
+    except ImportError:
+        logger.error("TensorFlow is not installed.  Cannot load MRI model.")
+        return None
+
+    if not os.path.isfile(MODEL_PATH):
+        logger.warning(
+            "Trained model not found at '%s'.  "
+            "Run training/train_model.py first to generate it.",
+            MODEL_PATH,
+        )
+        return None
+
+    try:
+        model = keras.models.load_model(MODEL_PATH)
+        logger.info("MRI model loaded successfully from '%s'.", MODEL_PATH)
+        return model
+    except Exception as exc:
+        logger.error("Failed to load MRI model: %s", exc)
+        return None
+
+
+def is_model_available() -> bool:
+    """Return True if the trained model file exists on disk."""
+    return os.path.isfile(MODEL_PATH)
+
+
+def classify_mri_image(file_bytes: bytes) -> dict:
+    """
+    Classify a brain MRI image uploaded by the user.
+
+    Parameters
+    ----------
+    file_bytes : bytes
+        Raw bytes of the uploaded image file.
+
+    Returns
+    -------
+    dict with keys:
+        success   : bool
+        label     : str   — predicted class name (e.g. "Glioma")
+        confidence: float — prediction probability for the top class (0–1)
+        all_probs : dict  — {class_name: probability} for all four classes
+        error     : str   — set only when success is False
+    """
+    result = {
+        "success": False,
+        "label": None,
+        "confidence": None,
+        "all_probs": {},
+        "error": None,
+    }
+
+    # --- Step 1: Load model ---
+    model = _load_model()
+    if model is None:
+        result["error"] = (
+            "The trained model is not available.  "
+            "Please run training/train_model.py first."
+        )
+        return result
+
+    # --- Step 2: Decode and validate image ---
+    image = load_image_from_bytes(file_bytes)
+    if image is None:
+        result["error"] = (
+            "The uploaded file could not be read as an image.  "
+            "Please upload a valid JPG, PNG, BMP, or TIFF file."
+        )
+        return result
+
+    # --- Step 3: Preprocess ---
+    preprocessed = preprocess_for_inference(image)
+    if preprocessed is None:
+        result["error"] = (
+            "Image preprocessing failed.  The image may be corrupted or "
+            "have an unsupported format."
+        )
+        return result
+
+    # --- Step 4: Run prediction ---
+    try:
+        predictions = model.predict(preprocessed, verbose=0)  # shape: (1, 4)
+    except Exception as exc:
+        logger.error("Model prediction failed: %s", exc)
+        result["error"] = f"Prediction error: {exc}"
+        return result
+
+    # predictions[0] is the softmax probability vector for our single image
+    probs = predictions[0]
+
+    # Build the full probability dictionary for all four classes
+    all_probs = {cls: float(probs[i]) for i, cls in enumerate(MRI_CLASSES)}
+
+    top_index = int(np.argmax(probs))
+    result.update(
+        {
+            "success": True,
+            "label": MRI_CLASSES[top_index],
+            "confidence": float(probs[top_index]),
+            "all_probs": all_probs,
+        }
+    )
+    return result
+
+
+def load_evaluation_metrics() -> Optional[dict]:
+    """
+    Load previously saved evaluation metrics from the results directory.
+
+    Returns the metrics dict, or None if the file does not exist.
+    These metrics are generated by training/evaluate_model.py and
+    displayed on the About page.
+    """
+    if not os.path.isfile(METRICS_PATH):
+        return None
+    try:
+        with open(METRICS_PATH, "r", encoding="utf-8") as f:
+            return json.load(f)
+    except Exception as exc:
+        logger.warning("Could not read evaluation metrics: %s", exc)
+        return None
