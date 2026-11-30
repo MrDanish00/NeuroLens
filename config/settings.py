@@ -19,8 +19,8 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # ---------------------------------------------------------------------------
 
 # Input image dimensions expected by the CNN.
-# 224×224 is a common choice that balances spatial detail and training speed.
-MRI_IMAGE_SIZE = (224, 224)
+# 128x128 balances spatial detail and CPU training efficiency.
+MRI_IMAGE_SIZE = (128, 128)
 
 # Colour channels: 3 means RGB.  The dataset images are colour scans.
 MRI_CHANNELS = 3
@@ -49,8 +49,8 @@ TESSERACT_PSM = 6
 # ---------------------------------------------------------------------------
 
 TRAIN_BATCH_SIZE = 32
-TRAIN_EPOCHS = 25          # Early stopping will usually stop well before this
-TRAIN_LEARNING_RATE = 1e-4
+TRAIN_EPOCHS = 15          # Early stopping will stop if val_loss plateaus
+TRAIN_LEARNING_RATE = 5e-4
 TRAIN_VALIDATION_SPLIT = 0.15   # Fraction of training data used for validation
 TRAIN_TEST_SPLIT = 0.15         # Fraction of *total* data held out for testing
 RANDOM_SEED = 42                # Keeps results reproducible

@@ -29,12 +29,9 @@ apply_theme()
 render_sidebar("Module B: OCR & Lab Report Explanation")
 
 st.markdown("<h1>Medical Report Explainer</h1>", unsafe_allow_html=True)
-st.markdown(
-    "<p style='color:#475569; margin-top:0;'>"
+st.caption(
     "Upload a laboratory report (JPG, PNG, or PDF) to extract test values, "
     "compare them against reference ranges, and view plain-language explanations."
-    "</p>",
-    unsafe_allow_html=True,
 )
 st.divider()
 
@@ -171,7 +168,7 @@ if st.session_state.report_bytes is not None:
         for explanation in explain_all_lab_results(compared_results):
             st.markdown(
                 f"<div class='nl-panel' style='padding:14px 18px; margin-bottom:10px;'>"
-                f"<p style='margin:0; color:#334155; font-size:0.93rem;'>{explanation}</p>"
+                f"<p style='margin:0; font-size:0.93rem;'>{explanation}</p>"
                 f"</div>",
                 unsafe_allow_html=True,
             )
@@ -189,7 +186,7 @@ if st.session_state.report_bytes is not None:
         )
 else:
     st.markdown(
-        "<div class='nl-panel' style='color:#64748B;'>"
+        "<div class='nl-panel' style='opacity:0.8;'>"
         "Upload a report image or PDF above, or click <strong>Load Synthetic Sample</strong> "
         "to test the OCR and explanation pipeline."
         "</div>",

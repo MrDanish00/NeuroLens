@@ -25,12 +25,8 @@ apply_theme()
 render_sidebar("Module A: Brain MRI Classification")
 
 st.markdown("<h1>Brain MRI Classifier</h1>", unsafe_allow_html=True)
-st.markdown(
-    "<p style='color:#475569; margin-top:0;'>"
-    "Upload a brain MRI scan to run 4-class CNN classification (Glioma, Meningioma, "
-    "No Tumor, Pituitary)."
-    "</p>",
-    unsafe_allow_html=True,
+st.caption(
+    "Upload a brain MRI scan to run 4-class CNN classification (Glioma, Meningioma, No Tumor, Pituitary)."
 )
 st.divider()
 
@@ -85,7 +81,7 @@ if uploaded_file is not None:
 
         if result is None:
             st.markdown(
-                "<div class='nl-panel' style='color:#64748B;'>"
+                "<div class='nl-panel' style='opacity:0.8;'>"
                 "Click <strong>Classify Scan</strong> to run the CNN model on this image."
                 "</div>",
                 unsafe_allow_html=True,
@@ -98,23 +94,23 @@ if uploaded_file is not None:
             all_probs = result["all_probs"]
 
             accent_map = {
-                "Glioma": "#991B1B",
-                "Meningioma": "#6B21A8",
-                "No Tumor": "#166534",
-                "Pituitary": "#1B365D",
+                "Glioma": "#EF4444",
+                "Meningioma": "#A855F7",
+                "No Tumor": "#22C55E",
+                "Pituitary": "#3B82F6",
             }
-            accent = accent_map.get(label, "#1B365D")
+            accent = accent_map.get(label, "#3B82F6")
 
             st.markdown(
                 f"""
                 <div class='nl-panel' style='border-top: 3px solid {accent};'>
-                    <div style='font-size:0.78rem; color:#64748B; text-transform:uppercase; letter-spacing:0.04em;'>
+                    <div style='font-size:0.78rem; opacity:0.75; text-transform:uppercase; letter-spacing:0.04em;'>
                         Predicted Category
                     </div>
                     <div style='font-size:1.55rem; font-weight:700; color:{accent}; margin:4px 0;'>
                         {label}
                     </div>
-                    <div style='font-size:0.95rem; color:#334155;'>
+                    <div style='font-size:0.95rem;'>
                         Confidence score: <strong>{confidence * 100:.1f}%</strong>
                     </div>
                 </div>
@@ -125,15 +121,15 @@ if uploaded_file is not None:
             st.markdown("<strong>Class Probability Distribution</strong>", unsafe_allow_html=True)
             for cls, prob in sorted(all_probs.items(), key=lambda x: -x[1]):
                 pct = prob * 100
-                bar_color = accent if cls == label else "#CBD5E1"
+                bar_color = accent if cls == label else "#64748B"
                 st.markdown(
                     f"""
                     <div style='margin: 8px 0;'>
-                        <div style='display:flex; justify-content:space-between; font-size:0.86rem; color:#334155;'>
+                        <div style='display:flex; justify-content:space-between; font-size:0.86rem;'>
                             <span>{cls}</span>
                             <span>{pct:.1f}%</span>
                         </div>
-                        <div style='background:#E2E8F0; border-radius:3px; height:8px; margin-top:3px;'>
+                        <div class='nl-bar-track'>
                             <div style='background:{bar_color}; width:{pct:.1f}%; height:100%; border-radius:3px;'></div>
                         </div>
                     </div>
@@ -146,10 +142,10 @@ if uploaded_file is not None:
                 f"""
                 <div class='nl-panel' style='margin-top:16px;'>
                     <h3 style='margin-top:0;'>Interpretation Notes</h3>
-                    <p style='font-size:0.92rem; color:#334155; line-height:1.55;'>
+                    <p style='font-size:0.92rem; line-height:1.55;'>
                         {explanation['label_explanation']}
                     </p>
-                    <p style='font-size:0.88rem; color:#475569; margin-bottom:0; line-height:1.5;'>
+                    <p style='font-size:0.88rem; opacity:0.85; margin-bottom:0; line-height:1.5;'>
                         {explanation['confidence_note']}
                     </p>
                 </div>
@@ -163,7 +159,7 @@ if uploaded_file is not None:
             )
 else:
     st.markdown(
-        "<div class='nl-panel' style='color:#64748B;'>"
+        "<div class='nl-panel' style='opacity:0.8;'>"
         "Upload a brain MRI image above to preview it and run classification."
         "</div>",
         unsafe_allow_html=True,

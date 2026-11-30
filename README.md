@@ -437,3 +437,50 @@ they test the pure Python processing logic using synthetic inputs.
 
 See `REFERENCES.md` for the complete list of dataset sources, libraries,
 and academic references used in this project.
+
+## Dataset Retrieval and Project Usage
+
+**Dataset download:**  
+The Brain Tumor MRI dataset can be downloaded from Kaggle:
+
+https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset
+
+After downloading, extract the archive so that the folder structure matches:
+
+```
+BrainTumorMRI/
+  Training/
+    glioma/
+    meningioma/
+    notumor/
+    pituitary/
+  Testing/
+    glioma/
+    meningioma/
+    notumor/
+    pituitary/
+```
+
+Place the `BrainTumorMRI` directory at the project root or update `config/settings.py` with the correct path.
+
+**Running the project**
+
+```bash
+# Setup virtual environment
+python -m venv venv
+.\venv\Scripts\activate   # Windows
+pip install -r requirements.txt
+
+# Download dataset (see above) and ensure the folder structure
+
+# Train (optional)
+python training/train_model.py --dataset_path BrainTumorMRI
+
+# Evaluate
+python training/evaluate_model.py --dataset_path BrainTumorMRI
+
+# Launch the Streamlit UI
+streamlit run app.py
+```
+
+The UI includes a theme selector (Light/Dark) in the sidebar. Use the **MRI Classifier** page to upload an image and get predictions, and the **Report Explainer** page for lab report analysis.

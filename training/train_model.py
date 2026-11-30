@@ -216,7 +216,7 @@ def train_model(dataset_path: str):
         # it stops improving, preventing overfitting.
         callbacks.EarlyStopping(
             monitor="val_loss",
-            patience=6,
+            patience=4,
             restore_best_weights=True,
             verbose=1,
         ),
@@ -225,7 +225,7 @@ def train_model(dataset_path: str):
         callbacks.ReduceLROnPlateau(
             monitor="val_loss",
             factor=0.5,
-            patience=3,
+            patience=2,
             min_lr=1e-7,
             verbose=1,
         ),

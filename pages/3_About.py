@@ -31,12 +31,7 @@ apply_theme()
 render_sidebar("Model Architecture, Evaluation & Credits")
 
 st.markdown("<h1>Model Information &amp; About</h1>", unsafe_allow_html=True)
-st.markdown(
-    "<p style='color:#475569; margin-top:0;'>"
-    "Technical documentation, CNN architecture, evaluation metrics, and dataset attribution."
-    "</p>",
-    unsafe_allow_html=True,
-)
+st.caption("Technical documentation, CNN architecture, evaluation metrics, and dataset attribution.")
 st.divider()
 
 tab_overview, tab_arch, tab_eval, tab_refs = st.tabs(
@@ -48,7 +43,7 @@ with tab_overview:
         """
         <div class='nl-panel'>
             <h3 style='margin-top:0;'>Project Summary</h3>
-            <p style='color:#334155; font-size:0.93rem;'>
+            <p style='font-size:0.93rem;'>
                 NeuroLens AI is a university Machine Learning semester project developed at
                 the University of Engineering and Technology (UET). It combines CNN-based
                 brain MRI classification with OCR-based laboratory report explanation.
@@ -60,7 +55,7 @@ with tab_overview:
 
     st.markdown("<h3>Brain Tumor MRI Dataset</h3>", unsafe_allow_html=True)
     st.markdown(
-        """
+        f"""
         The CNN is trained on the publicly available **Brain Tumor MRI Dataset**
         (compiled by Masoud Nickparvar), combining images from three sources:
 
@@ -68,8 +63,8 @@ with tab_overview:
         - **SARTAJ Dataset** — Supplementary multi-class MRI scans
         - **Br35H Dataset** — Additional No Tumor MRI scans
 
-        Approximate size: **7,023 images** across **4 classes** (Glioma, Meningioma,
-        No Tumor, Pituitary), resized to **224 x 224** RGB during preprocessing.
+        Approximate size: **7,023+ images** across **4 classes** (Glioma, Meningioma,
+        No Tumor, Pituitary), resized to **{MRI_IMAGE_SIZE[0]} x {MRI_IMAGE_SIZE[1]}** RGB during preprocessing.
         Duplicate images across splits are filtered using MD5 hashing in
         `training/data_preparation.py`.
         """
@@ -98,10 +93,10 @@ with tab_arch:
     st.markdown(
         """
         **Training Configuration:**
-        - Optimizer: Adam (`lr = 1e-4`)
+        - Optimizer: Adam (`lr = 5e-4`)
         - Loss: Sparse Categorical Cross-Entropy
-        - Batch size: 32 | Max epochs: 25
-        - Callbacks: EarlyStopping (`patience=6`), ReduceLROnPlateau (`patience=3`), ModelCheckpoint
+        - Batch size: 32 | Max epochs: 15
+        - Callbacks: EarlyStopping (`patience=4`), ReduceLROnPlateau (`patience=2`), ModelCheckpoint
         - Augmentation (training split only): horizontal flip, +/-10% rotation, zoom, and contrast
         """
     )
