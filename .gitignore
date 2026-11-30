@@ -1,0 +1,69 @@
+# NeuroLens AI — .gitignore
+# ==========================
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+
+# Virtual environments
+venv/
+env/
+.venv/
+.env/
+
+# Dataset — do not commit (too large; see README for download instructions)
+data/
+dataset/
+datasets/
+*.h5
+*.hdf5
+
+# Trained model files (large; commit only if using Git LFS)
+models/*.keras
+models/*.h5
+# Keep the README inside models/
+!models/README.md
+
+# Results (generated; commit selectively for reproducibility)
+results/*.png
+results/*.json
+
+# Jupyter
+.ipynb_checkpoints/
+*.ipynb~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE settings
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# Log files
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Uploaded files (never commit patient or user data)
+uploads/
+uploaded_reports/
+
+# Streamlit cache & secrets (keep config.toml)
+.streamlit/*
+!.streamlit/config.toml
+
+# Coverage reports
+htmlcov/
+.coverage
+coverage.xml
