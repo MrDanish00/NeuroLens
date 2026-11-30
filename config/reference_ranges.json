@@ -1,0 +1,77 @@
+{
+  "_comment": "Fallback reference ranges used ONLY when a report does not print its own ranges. Source: standard clinical laboratory reference intervals (adult). These are approximate educational values and must NOT be used for clinical decisions.",
+  "_source": "Common reference intervals as published in Harrison's Principles of Internal Medicine (20th ed.) and WHO guidelines. These are approximate adult ranges.",
+
+  "hemoglobin": {
+    "display_name": "Hemoglobin",
+    "aliases": ["hb", "haemoglobin", "hemoglobin", "hgb"],
+    "unit": "g/dL",
+    "low": 12.0,
+    "high": 17.5,
+    "note": "Range covers both typical adult male (13.5–17.5) and female (12.0–15.5) values. Report-printed range is preferred."
+  },
+  "wbc": {
+    "display_name": "WBC Count",
+    "aliases": ["wbc", "white blood cell", "white blood cells", "leukocytes", "total leukocyte count", "tlc"],
+    "unit": "10^3/μL",
+    "low": 4.0,
+    "high": 11.0,
+    "note": "Also expressed as 4000–11000 /μL or 4–11 ×10³/μL."
+  },
+  "rbc": {
+    "display_name": "RBC Count",
+    "aliases": ["rbc", "red blood cell", "red blood cells", "erythrocytes"],
+    "unit": "10^6/μL",
+    "low": 3.8,
+    "high": 6.0,
+    "note": "Covers adult male (4.5–6.0) and female (3.8–5.2) ranges."
+  },
+  "platelets": {
+    "display_name": "Platelet Count",
+    "aliases": ["plt", "platelets", "platelet count", "thrombocytes"],
+    "unit": "10^3/μL",
+    "low": 150.0,
+    "high": 400.0,
+    "note": "Also expressed as 150,000–400,000 /μL."
+  },
+  "fasting_glucose": {
+    "display_name": "Fasting Blood Glucose",
+    "aliases": ["fbg", "fasting glucose", "blood glucose", "fasting blood sugar", "fbs", "glucose"],
+    "unit": "mg/dL",
+    "low": 70.0,
+    "high": 100.0,
+    "note": "WHO fasting plasma glucose normal range. 100–125 mg/dL is prediabetic range."
+  },
+  "creatinine": {
+    "display_name": "Creatinine",
+    "aliases": ["creatinine", "serum creatinine", "s. creatinine", "s creatinine", "creat"],
+    "unit": "mg/dL",
+    "low": 0.6,
+    "high": 1.3,
+    "note": "Covers both male (0.7–1.3) and female (0.6–1.1) ranges."
+  },
+  "bilirubin_total": {
+    "display_name": "Total Bilirubin",
+    "aliases": ["bilirubin", "total bilirubin", "t. bilirubin", "t bilirubin", "bili"],
+    "unit": "mg/dL",
+    "low": 0.1,
+    "high": 1.2,
+    "note": "Total bilirubin; direct and indirect fractions have separate ranges."
+  },
+  "sodium": {
+    "display_name": "Sodium (Na)",
+    "aliases": ["sodium", "na", "serum sodium", "s. sodium"],
+    "unit": "mEq/L",
+    "low": 135.0,
+    "high": 145.0,
+    "note": "Serum sodium electrolyte reference range."
+  },
+  "potassium": {
+    "display_name": "Potassium (K)",
+    "aliases": ["potassium", "k", "serum potassium", "s. potassium"],
+    "unit": "mEq/L",
+    "low": 3.5,
+    "high": 5.0,
+    "note": "Serum potassium electrolyte reference range."
+  }
+}
