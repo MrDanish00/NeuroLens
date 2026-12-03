@@ -33,33 +33,20 @@ logger = logging.getLogger(__name__)
 
 
 @lru_cache(maxsize=1)
-def _load_model():
+def _load_model_cached(model_mtime: float):
     """
-    Load the trained Keras model from disk.
+    Load the trained Keras model from disk, keyed by file modification time.
 
-    @lru_cache(maxsize=1) means the model is loaded exactly once per
-    process and then reused — reloading on every request would be slow
-    and wasteful.  Streamlit's caching decorators could also be used here,
-    but lru_cache keeps this module independent from Streamlit.
+    Using model_mtime in the cache key ensures the model is loaded once per
+    version and automatically reloaded if retrained on disk.
 
-    Returns the loaded model, or None if the file does not exist.
+    Returns the loaded model, or None if loading fails.
     """
-    # Import TensorFlow inside the function so the rest of the module can
-    # still be imported even when TensorFlow is not installed (e.g. during
-    # unit tests that only test helper functions).
     try:
         import tensorflow as tf  # noqa: F401 — needed for model loading
         from tensorflow import keras
     except ImportError:
         logger.error("TensorFlow is not installed.  Cannot load MRI model.")
-        return None
-
-    if not os.path.isfile(MODEL_PATH):
-        logger.warning(
-            "Trained model not found at '%s'.  "
-            "Run training/train_model.py first to generate it.",
-            MODEL_PATH,
-        )
         return None
 
     try:
@@ -69,6 +56,18 @@ def _load_model():
     except Exception as exc:
         logger.error("Failed to load MRI model: %s", exc)
         return None
+
+
+def _load_model():
+    """Return the cached Keras model, reloading automatically if the file changed."""
+    if not os.path.isfile(MODEL_PATH):
+        logger.warning(
+            "Trained model not found at '%s'.  "
+            "Run training/train_model.py first to generate it.",
+            MODEL_PATH,
+        )
+        return None
+    return _load_model_cached(os.path.getmtime(MODEL_PATH))
 
 
 def is_model_available() -> bool:

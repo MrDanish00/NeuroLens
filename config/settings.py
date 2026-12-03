@@ -13,6 +13,7 @@ import os
 # runs correctly regardless of where on disk it is placed.
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATASET_DIR = os.path.join(PROJECT_ROOT, "Data")
 
 # ---------------------------------------------------------------------------
 # Module A — Brain MRI Classification
@@ -20,7 +21,7 @@ PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Input image dimensions expected by the CNN.
 # 128x128 balances spatial detail and CPU training efficiency.
-MRI_IMAGE_SIZE = (128, 128)
+MRI_IMAGE_SIZE = (224, 224)
 
 # Colour channels: 3 means RGB.  The dataset images are colour scans.
 MRI_CHANNELS = 3
@@ -50,7 +51,7 @@ TESSERACT_PSM = 6
 
 TRAIN_BATCH_SIZE = 32
 TRAIN_EPOCHS = 15          # Early stopping will stop if val_loss plateaus
-TRAIN_LEARNING_RATE = 5e-4
+TRAIN_LEARNING_RATE = 1e-4
 TRAIN_VALIDATION_SPLIT = 0.15   # Fraction of training data used for validation
 TRAIN_TEST_SPLIT = 0.15         # Fraction of *total* data held out for testing
 RANDOM_SEED = 42                # Keeps results reproducible
@@ -60,9 +61,11 @@ RANDOM_SEED = 42                # Keeps results reproducible
 # ---------------------------------------------------------------------------
 
 RESULTS_DIR = os.path.join(PROJECT_ROOT, "results")
-CONFUSION_MATRIX_PATH = os.path.join(RESULTS_DIR, "confusion_matrix.png")
-TRAINING_CURVES_PATH = os.path.join(RESULTS_DIR, "training_curves.png")
-METRICS_PATH = os.path.join(RESULTS_DIR, "evaluation_metrics.json")
+RESULTS_TRAINING_DIR = os.path.join(RESULTS_DIR, "training")
+RESULTS_TESTING_DIR = os.path.join(RESULTS_DIR, "testing")
+CONFUSION_MATRIX_PATH = os.path.join(RESULTS_TESTING_DIR, "confusion_matrix.png")
+TRAINING_CURVES_PATH = os.path.join(RESULTS_TRAINING_DIR, "training_curves.png")
+METRICS_PATH = os.path.join(RESULTS_TESTING_DIR, "evaluation_metrics.json")
 
 # ---------------------------------------------------------------------------
 # Logging

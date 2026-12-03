@@ -33,6 +33,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config.settings import (
+    DATASET_DIR,
     MRI_CLASSES,
     MRI_IMAGE_SIZE,
     MRI_CHANNELS,
@@ -54,7 +55,7 @@ np.random.seed(RANDOM_SEED)
 
 def build_cnn_model(input_shape: tuple, num_classes: int):
     """
-    Build the NeuroLens CNN architecture.
+    Build the NeuroLens MRI classification model using MobileNetV2 transfer learning.
 
     Parameters
     ----------
@@ -63,7 +64,7 @@ def build_cnn_model(input_shape: tuple, num_classes: int):
 
     Returns
     -------
-    A compiled Keras Sequential model.
+    A compiled Keras Model.
     """
     import tensorflow as tf
     from tensorflow import keras
@@ -71,56 +72,25 @@ def build_cnn_model(input_shape: tuple, num_classes: int):
 
     tf.random.set_seed(RANDOM_SEED)
 
-    model = keras.Sequential(
-        [
-            keras.Input(shape=input_shape),
-
-            # --- Convolutional Block 1 ---
-            # 32 filters detect low-level features (edges, textures).
-            layers.Conv2D(32, (3, 3), padding="same", activation="relu"),
-            layers.BatchNormalization(),
-            layers.MaxPooling2D((2, 2)),
-            layers.Dropout(0.25),
-
-            # --- Convolutional Block 2 ---
-            # 64 filters detect higher-level combinations of features.
-            layers.Conv2D(64, (3, 3), padding="same", activation="relu"),
-            layers.BatchNormalization(),
-            layers.MaxPooling2D((2, 2)),
-            layers.Dropout(0.25),
-
-            # --- Convolutional Block 3 ---
-            # 128 filters for more abstract features.
-            layers.Conv2D(128, (3, 3), padding="same", activation="relu"),
-            layers.BatchNormalization(),
-            layers.MaxPooling2D((2, 2)),
-            layers.Dropout(0.30),
-
-            # --- Convolutional Block 4 ---
-            layers.Conv2D(256, (3, 3), padding="same", activation="relu"),
-            layers.BatchNormalization(),
-            layers.MaxPooling2D((2, 2)),
-            layers.Dropout(0.30),
-
-            # Global Average Pooling is more parameter-efficient than Flatten
-            # and also acts as a regulariser by itself.
-            layers.GlobalAveragePooling2D(),
-
-            # --- Dense Classifier ---
-            layers.Dense(256, activation="relu"),
-            layers.Dropout(0.50),  # Higher dropout here to prevent overfitting
-            layers.Dense(128, activation="relu"),
-            layers.Dropout(0.30),
-
-            # Output: one probability per class, summing to 1.0 (softmax).
-            layers.Dense(num_classes, activation="softmax"),
-        ],
-        name="NeuroLens_MRI_CNN",
+    base_model = keras.applications.MobileNetV2(
+        input_shape=input_shape,
+        include_top=False,
+        weights="imagenet",
     )
+    base_model.trainable = False
 
-    # Adam is an adaptive learning-rate optimiser that generally works well
-    # without extensive tuning.  Categorical crossentropy is the standard
-    # loss for multi-class classification.
+    inputs = keras.Input(shape=input_shape)
+    # Data pipeline scales pixels to [0, 1]; MobileNetV2 expects [-1, 1].
+    x = layers.Rescaling(scale=2.0, offset=-1.0)(inputs)
+    x = base_model(x, training=False)
+    x = layers.GlobalAveragePooling2D()(x)
+    x = layers.Dropout(0.30)(x)
+    x = layers.Dense(128, activation="relu", kernel_regularizer=keras.regularizers.l2(1e-4))(x)
+    x = layers.Dropout(0.30)(x)
+    outputs = layers.Dense(num_classes, activation="softmax")(x)
+
+    model = keras.Model(inputs, outputs, name="NeuroLens_MRI_MobileNetV2")
+
     model.compile(
         optimizer=keras.optimizers.Adam(learning_rate=TRAIN_LEARNING_RATE),
         loss="sparse_categorical_crossentropy",
@@ -146,9 +116,9 @@ def create_data_augmentation():
     return Sequential(
         [
             layers.RandomFlip("horizontal"),
-            layers.RandomRotation(0.10),   # ±10% rotation
-            layers.RandomZoom(0.10),       # ±10% zoom
-            layers.RandomContrast(0.10),   # slight contrast variation
+            layers.RandomRotation(0.05),   # ±5% rotation
+            layers.RandomZoom(0.05),       # ±5% zoom
+            layers.RandomContrast(0.05),   # slight contrast variation
         ],
         name="data_augmentation",
     )
@@ -208,7 +178,7 @@ def train_model(dataset_path: str):
     model.summary(print_fn=lambda line: logger.info("%s", line))
 
     # --- Callbacks ---
-    os.makedirs(RESULTS_DIR, exist_ok=True)
+    os.makedirs(os.path.dirname(TRAINING_CURVES_PATH), exist_ok=True)
     os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
 
     callback_list = [
@@ -292,8 +262,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="NeuroLens AI — Model Training")
     parser.add_argument(
         "--dataset_path",
-        required=True,
-        help="Path to the root of the Brain Tumor MRI Dataset.",
+        default=DATASET_DIR,
+        help="Path to the root of the Brain Tumor MRI Dataset (default: Data/).",
     )
     args = parser.parse_args()
 

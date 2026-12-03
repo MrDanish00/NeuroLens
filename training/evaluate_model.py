@@ -23,11 +23,12 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config.settings import (
+    DATASET_DIR,
     MRI_CLASSES,
     MODEL_PATH,
     RESULTS_DIR,
-    CONFUSION_MATRIX_PATH,
-    METRICS_PATH,
+    RESULTS_TESTING_DIR,
+    RESULTS_TRAINING_DIR,
     TRAIN_BATCH_SIZE,
 )
 
@@ -35,10 +36,10 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
 
-def evaluate_model(dataset_path: str):
+def evaluate_model(dataset_path: str, split: str = "testing"):
     """
-    Load the trained model and test set, compute all evaluation metrics,
-    and save them to the results directory.
+    Load the trained model and evaluate it on either the Testing or Training
+    split, saving metrics and confusion matrix to results/<split>/.
     """
     from tensorflow import keras
     from sklearn.metrics import (
@@ -54,13 +55,19 @@ def evaluate_model(dataset_path: str):
     import matplotlib.pyplot as plt
     import seaborn as sns
 
-    from training.data_preparation import prepare_splits
+    from training.data_preparation import load_images_from_directory, prepare_splits
 
-    # --- Load test data ---
-    logger.info("Loading test data from: %s", dataset_path)
-    splits = prepare_splits(dataset_path)
-    X_test, y_test = splits["X_test"], splits["y_test"]
-    logger.info("Test samples: %d", len(X_test))
+    # --- Load evaluation data ---
+    split_dir_name = "Training" if split == "training" else "Testing"
+    split_dir = os.path.join(dataset_path, split_dir_name)
+    if os.path.isdir(split_dir):
+        logger.info("Loading %s data directly from: %s", split, split_dir)
+        X_eval, y_eval, _, _ = load_images_from_directory(split_dir)
+    else:
+        logger.info("Loading test split from: %s", dataset_path)
+        splits = prepare_splits(dataset_path)
+        X_eval, y_eval = splits["X_test"], splits["y_test"]
+    logger.info("Evaluation samples (%s): %d", split, len(X_eval))
 
     # --- Load model ---
     if not os.path.isfile(MODEL_PATH):
@@ -71,18 +78,18 @@ def evaluate_model(dataset_path: str):
     model = keras.models.load_model(MODEL_PATH)
 
     # --- Predict ---
-    logger.info("Running predictions on test set...")
-    predictions = model.predict(X_test, batch_size=TRAIN_BATCH_SIZE, verbose=1)
+    logger.info("Running predictions on %s set...", split)
+    predictions = model.predict(X_eval, batch_size=TRAIN_BATCH_SIZE, verbose=1)
     y_pred = np.argmax(predictions, axis=1)
 
     # --- Compute metrics ---
-    accuracy = accuracy_score(y_test, y_pred)
-    precision = precision_score(y_test, y_pred, average="weighted", zero_division=0)
-    recall = recall_score(y_test, y_pred, average="weighted", zero_division=0)
-    f1 = f1_score(y_test, y_pred, average="weighted", zero_division=0)
+    accuracy = accuracy_score(y_eval, y_pred)
+    precision = precision_score(y_eval, y_pred, average="weighted", zero_division=0)
+    recall = recall_score(y_eval, y_pred, average="weighted", zero_division=0)
+    f1 = f1_score(y_eval, y_pred, average="weighted", zero_division=0)
 
     report = classification_report(
-        y_test, y_pred, target_names=MRI_CLASSES, output_dict=True, zero_division=0
+        y_eval, y_pred, target_names=MRI_CLASSES, output_dict=True, zero_division=0
     )
 
     logger.info("Test Accuracy : %.4f", accuracy)
@@ -91,22 +98,27 @@ def evaluate_model(dataset_path: str):
     logger.info("F1-Score      : %.4f", f1)
 
     # --- Save metrics JSON ---
-    os.makedirs(RESULTS_DIR, exist_ok=True)
+    out_dir = RESULTS_TRAINING_DIR if split == "training" else RESULTS_TESTING_DIR
+    os.makedirs(out_dir, exist_ok=True)
+    metrics_path = os.path.join(out_dir, "evaluation_metrics.json")
+    cm_path = os.path.join(out_dir, "confusion_matrix.png")
+
     metrics = {
+        "split": split,
         "accuracy": round(accuracy, 4),
         "precision_weighted": round(precision, 4),
         "recall_weighted": round(recall, 4),
         "f1_weighted": round(f1, 4),
-        "num_test_samples": int(len(X_test)),
+        "num_samples": int(len(X_eval)),
         "per_class_report": report,
         "class_names": MRI_CLASSES,
     }
-    with open(METRICS_PATH, "w", encoding="utf-8") as f:
+    with open(metrics_path, "w", encoding="utf-8") as f:
         json.dump(metrics, f, indent=2)
-    logger.info("Metrics saved to: %s", METRICS_PATH)
+    logger.info("Metrics saved to: %s", metrics_path)
 
     # --- Save confusion matrix ---
-    cm = confusion_matrix(y_test, y_pred)
+    cm = confusion_matrix(y_eval, y_pred)
     fig, ax = plt.subplots(figsize=(7, 6))
     sns.heatmap(
         cm,
@@ -117,19 +129,25 @@ def evaluate_model(dataset_path: str):
         yticklabels=MRI_CLASSES,
         ax=ax,
     )
-    ax.set_title("NeuroLens AI — Confusion Matrix (Test Set)", fontsize=13)
+    ax.set_title(f"NeuroLens AI — Confusion Matrix ({split.title()} Set)", fontsize=13)
     ax.set_xlabel("Predicted Label")
     ax.set_ylabel("True Label")
     plt.tight_layout()
-    plt.savefig(CONFUSION_MATRIX_PATH, dpi=120)
+    plt.savefig(cm_path, dpi=120)
     plt.close()
-    logger.info("Confusion matrix saved to: %s", CONFUSION_MATRIX_PATH)
+    logger.info("Confusion matrix saved to: %s", cm_path)
 
     return metrics
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="NeuroLens AI — Model Evaluation")
-    parser.add_argument("--dataset_path", required=True)
+    parser.add_argument("--dataset_path", default=DATASET_DIR)
+    parser.add_argument(
+        "--split",
+        choices=["testing", "training"],
+        default="testing",
+        help="Which dataset split to evaluate (default: testing).",
+    )
     args = parser.parse_args()
-    evaluate_model(args.dataset_path)
+    evaluate_model(args.dataset_path, split=args.split)

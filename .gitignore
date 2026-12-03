@@ -16,6 +16,7 @@ env/
 
 # Dataset — do not commit (too large; see README for download instructions)
 data/
+Data/
 dataset/
 datasets/
 *.h5
