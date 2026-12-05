@@ -40,6 +40,7 @@ from sklearn.model_selection import train_test_split
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config.settings import (
+    DATASET_DIR,
     MRI_CLASSES,
     MRI_IMAGE_SIZE,
     RANDOM_SEED,
@@ -232,8 +233,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="NeuroLens AI — Dataset Preparation")
     parser.add_argument(
         "--dataset_path",
-        required=True,
-        help="Path to the root of the Brain Tumor MRI Dataset.",
+        default=DATASET_DIR,
+        help="Path to the root of the Brain Tumor MRI Dataset (default: Data/).",
     )
     args = parser.parse_args()
 
