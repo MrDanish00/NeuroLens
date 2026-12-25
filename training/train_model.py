@@ -124,12 +124,53 @@ def create_data_augmentation():
     )
 
 
-def train_model(dataset_path: str):
+def prepare_finetune_model(base_model_path: str = MODEL_PATH, unfreeze_last_n: int = 35):
+    """
+    Load an existing saved model, unfreeze the last `unfreeze_last_n` layers
+    of its nested MobileNetV2 backbone (keeping all BatchNormalization layers
+    frozen in inference mode), and recompile with a low learning rate (5e-5).
+    """
+    from tensorflow import keras
+
+    if not os.path.isfile(base_model_path):
+        raise FileNotFoundError(
+            f"Base model not found at '{base_model_path}'. Train the base model first."
+        )
+
+    model = keras.models.load_model(base_model_path)
+    backbone = None
+    for layer in model.layers:
+        if layer.name.lower().startswith("mobilenetv2"):
+            backbone = layer
+            break
+
+    if backbone is None:
+        raise ValueError("Could not locate nested MobileNetV2 backbone in saved model.")
+
+    backbone.trainable = True
+    split_idx = max(0, len(backbone.layers) - unfreeze_last_n)
+    for layer in backbone.layers[:split_idx]:
+        layer.trainable = False
+    for layer in backbone.layers[split_idx:]:
+        if isinstance(layer, keras.layers.BatchNormalization):
+            layer.trainable = False
+        else:
+            layer.trainable = True
+
+    model.compile(
+        optimizer=keras.optimizers.Adam(learning_rate=5e-5),
+        loss="sparse_categorical_crossentropy",
+        metrics=["accuracy"],
+    )
+    return model
+
+
+def train_model(dataset_path: str, finetune: bool = False):
     """
     Main training function.
 
-    Loads data, builds the model, trains it with early stopping and
-    learning-rate reduction, and saves the result.
+    Loads data, builds (or loads for fine-tuning) the model, trains it with
+    early stopping and learning-rate reduction, and saves the result.
     """
     import tensorflow as tf
     from tensorflow.keras import callbacks
@@ -172,14 +213,29 @@ def train_model(dataset_path: str):
         .prefetch(tf.data.AUTOTUNE)
     )
 
-    # --- Build model ---
-    input_shape = MRI_IMAGE_SIZE + (MRI_CHANNELS,)
-    model = build_cnn_model(input_shape, num_classes=len(MRI_CLASSES))
+    # --- Build or load model ---
+    if finetune:
+        logger.info("Fine-tuning mode: loading base model from %s", MODEL_PATH)
+        model = prepare_finetune_model(MODEL_PATH, unfreeze_last_n=35)
+        output_model_path = os.path.join(
+            os.path.dirname(MODEL_PATH), "neurolens_mri_model_finetuned.keras"
+        )
+        curves_path = os.path.join(
+            os.path.dirname(TRAINING_CURVES_PATH), "training_curves_finetuned.png"
+        )
+        epochs = 12
+    else:
+        input_shape = MRI_IMAGE_SIZE + (MRI_CHANNELS,)
+        model = build_cnn_model(input_shape, num_classes=len(MRI_CLASSES))
+        output_model_path = MODEL_PATH
+        curves_path = TRAINING_CURVES_PATH
+        epochs = TRAIN_EPOCHS
+
     model.summary(print_fn=lambda line: logger.info("%s", line))
 
     # --- Callbacks ---
-    os.makedirs(os.path.dirname(TRAINING_CURVES_PATH), exist_ok=True)
-    os.makedirs(os.path.dirname(MODEL_PATH), exist_ok=True)
+    os.makedirs(os.path.dirname(curves_path), exist_ok=True)
+    os.makedirs(os.path.dirname(output_model_path), exist_ok=True)
 
     callback_list = [
         # EarlyStopping monitors validation loss and stops training when
@@ -201,7 +257,7 @@ def train_model(dataset_path: str):
         ),
         # Save the best model checkpoint automatically.
         callbacks.ModelCheckpoint(
-            filepath=MODEL_PATH,
+            filepath=output_model_path,
             monitor="val_accuracy",
             save_best_only=True,
             verbose=1,
@@ -209,25 +265,25 @@ def train_model(dataset_path: str):
     ]
 
     # --- Train ---
-    logger.info("Starting training for up to %d epochs.", TRAIN_EPOCHS)
+    logger.info("Starting %s for up to %d epochs.", "fine-tuning" if finetune else "training", epochs)
     history = model.fit(
         train_ds,
-        epochs=TRAIN_EPOCHS,
+        epochs=epochs,
         validation_data=val_ds,
         callbacks=callback_list,
     )
 
-    logger.info("Training complete.  Best model saved to: %s", MODEL_PATH)
+    logger.info("Training complete.  Best model saved to: %s", output_model_path)
 
     # --- Save training curves ---
-    _save_training_curves(history)
+    _save_training_curves(history, curves_path=curves_path)
 
     return model, history
 
 
-def _save_training_curves(history):
+def _save_training_curves(history, curves_path: str = TRAINING_CURVES_PATH):
     """
-    Save accuracy and loss curves to results/training_curves.png.
+    Save accuracy and loss curves to `curves_path`.
     """
     import matplotlib
     matplotlib.use("Agg")  # Use non-interactive backend for saving files
@@ -253,9 +309,9 @@ def _save_training_curves(history):
     axes[1].legend()
 
     plt.tight_layout()
-    plt.savefig(TRAINING_CURVES_PATH, dpi=120)
+    plt.savefig(curves_path, dpi=120)
     plt.close()
-    logger.info("Training curves saved to: %s", TRAINING_CURVES_PATH)
+    logger.info("Training curves saved to: %s", curves_path)
 
 
 if __name__ == "__main__":
@@ -265,6 +321,11 @@ if __name__ == "__main__":
         default=DATASET_DIR,
         help="Path to the root of the Brain Tumor MRI Dataset (default: Data/).",
     )
+    parser.add_argument(
+        "--finetune",
+        action="store_true",
+        help="Fine-tune the top 35 layers of MobileNetV2 from the saved model.",
+    )
     args = parser.parse_args()
 
-    train_model(args.dataset_path)
+    train_model(args.dataset_path, finetune=args.finetune)

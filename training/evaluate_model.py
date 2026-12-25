@@ -36,7 +36,7 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
 
-def evaluate_model(dataset_path: str, split: str = "testing"):
+def evaluate_model(dataset_path: str, split: str = "testing", model_path: str = MODEL_PATH):
     """
     Load the trained model and evaluate it on either the Testing or Training
     split, saving metrics and confusion matrix to results/<split>/.
@@ -70,12 +70,12 @@ def evaluate_model(dataset_path: str, split: str = "testing"):
     logger.info("Evaluation samples (%s): %d", split, len(X_eval))
 
     # --- Load model ---
-    if not os.path.isfile(MODEL_PATH):
-        logger.error("Model not found at '%s'.  Run train_model.py first.", MODEL_PATH)
+    if not os.path.isfile(model_path):
+        logger.error("Model not found at '%s'.  Run train_model.py first.", model_path)
         sys.exit(1)
 
-    logger.info("Loading model from: %s", MODEL_PATH)
-    model = keras.models.load_model(MODEL_PATH)
+    logger.info("Loading model from: %s", model_path)
+    model = keras.models.load_model(model_path)
 
     # --- Predict ---
     logger.info("Running predictions on %s set...", split)
@@ -100,8 +100,10 @@ def evaluate_model(dataset_path: str, split: str = "testing"):
     # --- Save metrics JSON ---
     out_dir = RESULTS_TRAINING_DIR if split == "training" else RESULTS_TESTING_DIR
     os.makedirs(out_dir, exist_ok=True)
-    metrics_path = os.path.join(out_dir, "evaluation_metrics.json")
-    cm_path = os.path.join(out_dir, "confusion_matrix.png")
+    is_custom_model = os.path.abspath(model_path) != os.path.abspath(MODEL_PATH)
+    suffix = "_finetuned" if is_custom_model else ""
+    metrics_path = os.path.join(out_dir, f"evaluation_metrics{suffix}.json")
+    cm_path = os.path.join(out_dir, f"confusion_matrix{suffix}.png")
 
     metrics = {
         "split": split,
@@ -149,5 +151,10 @@ if __name__ == "__main__":
         default="testing",
         help="Which dataset split to evaluate (default: testing).",
     )
+    parser.add_argument(
+        "--model_path",
+        default=MODEL_PATH,
+        help="Path to the Keras model file to evaluate (default: config MODEL_PATH).",
+    )
     args = parser.parse_args()
-    evaluate_model(args.dataset_path, split=args.split)
+    evaluate_model(args.dataset_path, split=args.split, model_path=args.model_path)

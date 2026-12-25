@@ -14,7 +14,13 @@ import streamlit as st
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config.settings import PROJECT_ROOT, REPORT_ALLOWED_EXTENSIONS
-from modules.explanation_engine import explain_all_lab_results, generate_report_summary
+from modules.explanation_engine import (
+    AI_DOCTOR_DISCLAIMER,
+    explain_all_lab_results,
+    generate_gemini_report_analysis,
+    generate_report_summary,
+    get_gemini_api_key,
+)
 from modules.reference_comparison import compare_all_results
 from modules.report_ocr import extract_text_from_upload
 from modules.report_parser import parse_lab_results
@@ -86,6 +92,9 @@ if st.session_state.report_bytes is not None:
             st.stop()
 
         raw_text = ocr_result["text"]
+        ocr_conf = ocr_result.get("confidence")
+        if ocr_conf is not None:
+            st.caption(f"OCR Confidence: **{ocr_conf:.1f}%**")
 
         with st.expander("Extracted Raw Text (Verify OCR Accuracy)", expanded=False):
             st.text_area(
@@ -173,13 +182,27 @@ if st.session_state.report_bytes is not None:
                 unsafe_allow_html=True,
             )
 
+        st.markdown("<h2>AI Detailed Analysis</h2>", unsafe_allow_html=True)
+        if get_gemini_api_key():
+            with st.spinner("Generating detailed AI analysis..."):
+                ai_result = generate_gemini_report_analysis(compared_results)
+            if ai_result["success"]:
+                st.markdown(ai_result["analysis"])
+            else:
+                st.warning(f"AI analysis unavailable: {ai_result['error']}")
+                st.info("Showing the local rule-based summary above as a fallback.")
+        else:
+            st.info(
+                "Add your Google Gemini API key to `GEMINI_API_KEY` in the `.env` file "
+                "in the project root to enable a detailed AI analysis and suggested measures."
+            )
+
         st.markdown(
-            """
+            f"""
             <div class='nl-notice'>
                 <strong>Educational Disclaimer:</strong> Results are derived from automated OCR
                 and rule-based parsing, which may contain errors. Reference ranges vary across
-                laboratories and patient demographics. Always consult a qualified healthcare
-                professional to interpret laboratory reports.
+                laboratories and patient demographics. {AI_DOCTOR_DISCLAIMER}
             </div>
             """,
             unsafe_allow_html=True,

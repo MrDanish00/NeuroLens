@@ -1,0 +1,74 @@
+{
+  "threshold_dhash_hamming": 4,
+  "dry_run": false,
+  "total_scanned": 23463,
+  "kept_total": 7225,
+  "removed_exact_duplicate": 9417,
+  "removed_near_duplicate": 5672,
+  "removed_cross_split_leakage": 1149,
+  "removed_corrupted": 0,
+  "by_split": {
+    "Training": {
+      "kept": 6936,
+      "removed_exact_duplicate": 9389,
+      "removed_near_duplicate": 5670
+    },
+    "Testing": {
+      "removed_cross_split_leakage": 1149,
+      "kept": 289,
+      "removed_exact_duplicate": 28,
+      "removed_near_duplicate": 2
+    }
+  },
+  "by_source": {
+    "Data_Clean": {
+      "kept": 6815,
+      "removed_cross_split_leakage": 290
+    },
+    "Brain_Tumor_MRI_Dataset_Final": {
+      "removed_exact_duplicate": 2522,
+      "removed_near_duplicate": 1507,
+      "kept": 161,
+      "removed_cross_split_leakage": 859
+    },
+    "Brain_Tumor_MRI_Dataset_Final_val": {
+      "removed_exact_duplicate": 544,
+      "removed_near_duplicate": 301,
+      "kept": 47
+    },
+    "Brain_Dataset_client1": {
+      "removed_exact_duplicate": 1609,
+      "kept": 49,
+      "removed_near_duplicate": 942
+    },
+    "Brain_Dataset_client2": {
+      "removed_exact_duplicate": 1576,
+      "removed_near_duplicate": 980,
+      "kept": 44
+    },
+    "Brain_Dataset_client3": {
+      "removed_exact_duplicate": 1591,
+      "removed_near_duplicate": 956,
+      "kept": 53
+    },
+    "Brain_Dataset_client4": {
+      "removed_exact_duplicate": 1575,
+      "removed_near_duplicate": 986,
+      "kept": 56
+    }
+  },
+  "clean_counts": {
+    "Training": {
+      "glioma": 2310,
+      "meningioma": 1446,
+      "notumor": 1528,
+      "pituitary": 1652
+    },
+    "Testing": {
+      "glioma": 70,
+      "meningioma": 127,
+      "notumor": 92,
+      "pituitary": 0
+    }
+  }
+}

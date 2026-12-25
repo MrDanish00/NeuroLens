@@ -1,0 +1,107 @@
+NEUROLENS AI: FUTURE WORK
+
+PART 1: MRI CLASSIFIER
+
+1. Fine-tune the MobileNetV2 backbone
+Right now the backbone is frozen, so the model only uses ImageNet features designed for everyday photos. Unfreeze the top 30 to 40 layers and retrain at a low learning rate (around 5e-5), keeping BatchNorm layers in inference mode. This is the most likely fix for the Glioma/Meningioma confusion (Meningioma F1 64.4%, Glioma recall 61.4%). Train for more than 15 epochs, since the current cap likely stopped learning early.
+
+2. Try stronger pretrained backbones
+Benchmark EfficientNetB0/B3, ResNet50, DenseNet121 and ConvNeXt-Tiny against MobileNetV2 using the same splits and seed. Report accuracy, per-class recall, parameter count and inference time in one comparison table.
+
+3. Address class confusion directly
+Add class-weighted loss or focal loss to push Meningioma and Glioma recall up. Look at the confusion matrix for the pattern: Glioma is often predicted as Meningioma, and Meningioma is often predicted as Pituitary. Review sample images from these confused pairs to find out why.
+
+4. Better, more realistic augmentation
+Current augmentation is mild (flip, plus or minus 5% rotation, zoom, contrast). Add brightness jitter, small translations, Gaussian noise, random cropping and simulated scanner variation (gamma and intensity shifts). Try MixUp or CutMix as regularization. This also targets the failure on internet images, where a Pituitary scan was predicted as No Tumor at 83% confidence.
+
+5. Fix the generalization gap and test for dataset shift
+Accuracy drops from 85.79% (train) to 79.61% (test), and internet images show a bigger drop. Collect a small external test set from other sources and report accuracy on it separately. This honestly measures how well the model works outside the Kaggle dataset.
+
+6. Stricter data leakage prevention
+Current deduplication only removes exact pixel-identical files (MD5). Add perceptual hashing (average hash or difference hash) to catch near-duplicates such as adjacent slices or recompressed JPEGs. Note that the test set changed from 1,468 to 1,579 images when the data pipeline changed, so document exactly which deduplication version each reported number used.
+
+7. Confidence calibration
+Fit temperature scaling on the validation set so probabilities match real accuracy. Add label smoothing (0.1) during training. Report Expected Calibration Error (ECE) and a reliability diagram. Show mean confidence for correct versus incorrect predictions.
+
+8. Uncertainty handling in the app
+Add an "Uncertain, needs review" state when calibrated confidence is low or the probability distribution is flat (high entropy). Optionally use Monte Carlo Dropout to estimate prediction variance.
+
+9. Out-of-distribution detection
+The app currently accepts any image. Add a check that rejects non-MRI uploads using an energy score, a max-softmax threshold, or a small separate MRI versus not-MRI classifier. A confidence threshold alone is not reliable because a model can be confidently wrong on random images.
+
+10. Explainability with Grad-CAM
+Add Grad-CAM (and optionally Grad-CAM++ or Score-CAM) heatmaps overlaid on the uploaded MRI. This also works as a debugging tool: if the heatmap highlights image borders or text instead of the brain, the model is learning shortcuts.
+
+11. Cross-validation and statistical rigor
+Use stratified 5-fold cross-validation and report mean and standard deviation. Add per-class ROC curves, AUC and precision-recall curves. Run multiple seeds so results do not depend on one lucky split.
+
+12. Ensembling
+Average predictions from two or three different backbones. This usually improves accuracy and calibration.
+
+13. Hyperparameter search
+Systematically tune learning rate, dropout, dense layer size, batch size and fine-tuning depth with Keras Tuner or Optuna.
+
+14. Better preprocessing
+Add brain-region cropping to remove black borders and background, intensity normalization per image, and optional skull-stripping. Keep identical preprocessing in training and in the app.
+
+15. Move toward clinical realism
+Support DICOM (.dcm) uploads, handle multi-slice volumes, and consider 3D or multi-slice models. Validate on multi-center data. This is long-term work and outside semester scope.
+
+16. App and deployment improvements
+Add sample images for each class, an exportable PDF result report, a batch results table, and model versioning with a model card (training data, metrics, limitations). Add an ONNX or TFLite export for faster inference.
+
+PART 2: PDF / LAB REPORT EXPLAINER
+
+1. LLM integration (Gemini and OpenRouter)
+Keep the local pipeline (pypdf, Tesseract, regex parser) as the extraction layer, then send only the structured JSON (test name, value, unit, range, status) to the LLM. Support Gemini (for example gemini-2.5-flash) and OpenRouter models through environment variables, st.secrets or a sidebar key field. The LLM should write patient-friendly summaries that connect related results (for example Hemoglobin, RBC and WBC together) and suggest non-diagnostic questions to ask a doctor. Keep the existing rule-based explainer as an automatic offline fallback when no key is set or the API fails.
+
+2. Prompt safety and guardrails
+Instruct the LLM to never diagnose, never recommend medication or doses, and always advise consulting a clinician. Force structured JSON output and validate it. Add timeouts, retries and clear error messages. Never hard-code API keys or commit them to Git.
+
+3. Privacy
+Lab reports contain personal data. Strip names, IDs, dates of birth and addresses before anything is sent to an external API, and show the user a clear notice and an opt-in toggle before any data leaves the machine.
+
+4. Reducing LLM hallucination
+Pass the parsed values and ranges as the only source of facts, tell the model not to add values that are not in the input, and show the original extracted values next to the generated text so the user can verify them.
+
+5. Better OCR quality
+Add automatic deskewing, rotation correction, DPI normalization and upscaling for low-resolution scans. Try adaptive thresholding instead of only Otsu for uneven lighting. Compare Tesseract with PaddleOCR or EasyOCR. The observed misreads (12.0 - 16.0 read as 120 - 160, and x10^9/L read as x1049/L) are exactly the kind of error this addresses.
+
+6. Sanity checks on parsed values
+Add plausibility checks so impossible values (for example Hemoglobin 120 g/dL) are flagged as likely OCR errors and marked Uncertain instead of being compared. Where a decimal point may have been lost, show the user a "did you mean 12.0?" confirmation.
+
+7. Layout-aware table parsing
+Use pdfplumber or table detection for multi-column and tabular reports. Handle reports where test name, value and range sit in different columns or lines.
+
+8. Editable results
+Let the user correct any extracted value in the UI before the comparison and explanation run. This turns OCR mistakes into a minor annoyance instead of a wrong result.
+
+9. Expanded biomarker coverage
+Extend beyond the current 9 tests to lipid panel, liver function tests (ALT, AST, ALP), thyroid panel (TSH, T3, T4), HbA1c, urea, uric acid, calcium, vitamin D and B12, and urinalysis. Expand alias lists with common spelling and abbreviation variants.
+
+10. Age and sex aware ranges
+Reference ranges differ by age and sex. Let the user optionally enter these, and store ranges in the config as structured rules instead of single values. Always prefer the range printed on the report.
+
+11. Unit conversion
+Handle mg/dL versus mmol/L and similar conversions safely, and refuse to compare values in incompatible units.
+
+12. Multi-language and handwritten support
+Add Urdu and other language OCR packs. Handwritten reports are a hard problem and should be listed as a known limitation unless a handwriting model is added.
+
+13. Trends over time
+Allow uploading several reports from different dates and plot how each value changes, with out-of-range values highlighted.
+
+14. Evaluation of the pipeline
+Right now testing uses synthetic reports. Build a small labeled set of real (anonymized or consented) reports and measure extraction accuracy per field, per test, and per OCR condition. Report how often the LLM summary matches the ground-truth statuses.
+
+15. Export and sharing
+Let the user download a clean PDF summary of results and explanations to bring to a doctor.
+
+PART 3: SHARED PROJECT-LEVEL WORK
+
+1. Automated tests: add tests for the Grad-CAM, calibration and LLM modules, plus continuous integration (GitHub Actions) that runs pytest on every push.
+2. Reproducibility: pin dependency versions, log experiments (seed, config, metrics) and save a model card with each trained model.
+3. Packaging: add a Dockerfile that bundles Tesseract and Poppler so the app runs without manual installs.
+4. Ethics and safety: keep the "not a medical device" disclaimer visible on every page, and document known failure cases, such as the internet Pituitary image predicted as No Tumor.
+
+A small note on your report: in the file Anti-Gravity wrote, the Future Work section is numbered 6 but its subsections are numbered 5.1 to 5.3. Fix that numbering when you merge this in. Also, it calls the 6% train-to-test gap "moderate overfitting," which is a fair and honest description, so keep that wording consistent in your presentation.
