@@ -1,0 +1,6 @@
+The issue you are encountering is due to a RAM Out of Memory (OOM) crash.
+
+When you run the training script, it tries to load and pre-process all 5,868 training images directly into Colab's system memory (RAM). As you can see from the warning Allocation of 3002732544 exceeds 10% of free system memory, loading the entire dataset into memory at once exceeds Colab's standard 12 GB RAM limit. When a process uses too much memory, Google Colab's backend kills the process, which looks like a manual interruption (^C) or crash.
+
+To prevent this, you need to load the data lazily using batching (e.g., using TensorFlow image_dataset_from_directory or a data generator) rather than loading all arrays into RAM at once, or we can check the implementation inside train_cnn_suite.py to optimize its data loading pipeline. Let's inspect the first few lines of the training script to see how it loads the dataset.
+

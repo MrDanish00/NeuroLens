@@ -52,23 +52,34 @@ def evaluate_architecture(arch: str, dataset_path: str) -> dict:
         recall_score,
     )
     from tensorflow import keras
-    from training.data_preparation import load_images_from_directory, prepare_splits
+    from tensorflow.keras import layers
+    import tensorflow as tf
+    from config.settings import MRI_IMAGE_SIZE
 
     model_path = os.path.join(PROJECT_ROOT, "models", f"neurolens_mri_{arch}.keras")
     if not os.path.isfile(model_path):
         raise FileNotFoundError(f"Model not found at '{model_path}'. Train it first.")
 
     test_dir = os.path.join(dataset_path, "Testing")
-    if os.path.isdir(test_dir):
-        X_test, y_test, _, _ = load_images_from_directory(test_dir)
-    else:
-        splits = prepare_splits(dataset_path)
-        X_test, y_test = splits["X_test"], splits["y_test"]
+    if not os.path.isdir(test_dir):
+        test_dir = dataset_path
+
+    test_raw = tf.keras.utils.image_dataset_from_directory(
+        test_dir,
+        labels="inferred",
+        label_mode="int",
+        shuffle=False,
+        image_size=MRI_IMAGE_SIZE,
+        batch_size=TRAIN_BATCH_SIZE,
+    )
+    rescale = layers.Rescaling(1.0 / 255.0)
+    test_ds = test_raw.map(lambda x, y: (rescale(x), y), num_parallel_calls=tf.data.AUTOTUNE).prefetch(tf.data.AUTOTUNE)
+    y_test = np.concatenate([y.numpy() for _, y in test_raw], axis=0)
 
     model = keras.models.load_model(model_path)
     t0 = time.perf_counter()
-    preds = model.predict(X_test, batch_size=TRAIN_BATCH_SIZE, verbose=1)
-    elapsed_ms = ((time.perf_counter() - t0) * 1000.0) / max(1, len(X_test))
+    preds = model.predict(test_ds, verbose=1)
+    elapsed_ms = ((time.perf_counter() - t0) * 1000.0) / max(1, len(y_test))
     y_pred = np.argmax(preds, axis=1)
 
     acc = accuracy_score(y_test, y_pred)
@@ -88,7 +99,7 @@ def evaluate_architecture(arch: str, dataset_path: str) -> dict:
         "precision_weighted": round(prec, 4),
         "recall_weighted": round(rec, 4),
         "f1_weighted": round(f1, 4),
-        "num_samples": int(len(X_test)),
+        "num_samples": int(len(y_test)),
         "total_params": int(model.count_params()),
         "ms_per_image": round(elapsed_ms, 2),
         "per_class_report": report,

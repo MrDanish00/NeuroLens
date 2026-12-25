@@ -28,6 +28,7 @@ from config.settings import (
     TRAIN_BATCH_SIZE,
     TRAIN_EPOCHS,
     TRAIN_LEARNING_RATE,
+    TRAIN_VALIDATION_SPLIT,
 )
 from training.train_model import create_data_augmentation
 
@@ -130,30 +131,45 @@ def _save_curves(history, curves_path: str, title: str):
 
 
 def train_architecture(arch: str, dataset_path: str, epochs: int = TRAIN_EPOCHS):
-    """Train a single CNN architecture and save its model and training curves."""
+    """Train a single CNN architecture using streaming tf.data batches (low RAM)."""
     import tensorflow as tf
-    from tensorflow.keras import callbacks
-    from training.data_preparation import prepare_splits
+    from tensorflow.keras import callbacks, layers
 
-    splits = prepare_splits(dataset_path)
-    X_train, y_train = splits["X_train"], splits["y_train"]
-    X_val, y_val = splits["X_val"], splits["y_val"]
+    train_dir = os.path.join(dataset_path, "Training")
+    if not os.path.isdir(train_dir):
+        train_dir = dataset_path
 
+    # Stream images from disk in batches instead of loading all arrays into RAM
+    train_raw = tf.keras.utils.image_dataset_from_directory(
+        train_dir,
+        labels="inferred",
+        label_mode="int",
+        validation_split=TRAIN_VALIDATION_SPLIT,
+        subset="training",
+        seed=RANDOM_SEED,
+        image_size=MRI_IMAGE_SIZE,
+        batch_size=TRAIN_BATCH_SIZE,
+    )
+    val_raw = tf.keras.utils.image_dataset_from_directory(
+        train_dir,
+        labels="inferred",
+        label_mode="int",
+        validation_split=TRAIN_VALIDATION_SPLIT,
+        subset="validation",
+        seed=RANDOM_SEED,
+        image_size=MRI_IMAGE_SIZE,
+        batch_size=TRAIN_BATCH_SIZE,
+    )
+
+    rescale = layers.Rescaling(1.0 / 255.0)
     augmentation = create_data_augmentation()
 
-    def augment(x, y):
-        return augmentation(x, training=True), y
-
     train_ds = (
-        tf.data.Dataset.from_tensor_slices((X_train, y_train))
-        .shuffle(buffer_size=len(X_train), seed=RANDOM_SEED)
-        .batch(TRAIN_BATCH_SIZE)
-        .map(augment, num_parallel_calls=tf.data.AUTOTUNE)
+        train_raw.map(lambda x, y: (augmentation(rescale(x), training=True), y), num_parallel_calls=tf.data.AUTOTUNE)
         .prefetch(tf.data.AUTOTUNE)
     )
     val_ds = (
-        tf.data.Dataset.from_tensor_slices((X_val, y_val))
-        .batch(TRAIN_BATCH_SIZE)
+        val_raw.map(lambda x, y: (rescale(x), y), num_parallel_calls=tf.data.AUTOTUNE)
         .prefetch(tf.data.AUTOTUNE)
     )
 
