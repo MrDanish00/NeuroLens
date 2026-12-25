@@ -34,7 +34,7 @@ from training.train_model import create_data_augmentation
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-SUPPORTED_ARCHS = ("efficientnetb0", "resnet50", "densenet121")
+SUPPORTED_ARCHS = ("mobilenetv2", "efficientnetb0", "resnet50", "densenet121")
 
 
 def build_cnn_architecture(arch: str, input_shape: tuple, num_classes: int):
@@ -50,21 +50,30 @@ def build_cnn_architecture(arch: str, input_shape: tuple, num_classes: int):
     arch_key = arch.lower()
 
     inputs = keras.Input(shape=input_shape)
-    # data_preparation.py normalizes pixels to [0, 1]; scale back to [0, 255]
-    x = layers.Rescaling(scale=255.0)(inputs)
 
-    if arch_key == "efficientnetb0":
+    if arch_key == "mobilenetv2":
+        # data_preparation.py normalizes pixels to [0, 1]; MobileNetV2 expects [-1, 1]
+        x = layers.Rescaling(scale=2.0, offset=-1.0)(inputs)
+        base_model = keras.applications.MobileNetV2(
+            input_shape=input_shape, include_top=False, weights="imagenet"
+        )
+        model_name = "NeuroLens_MRI_MobileNetV2"
+    elif arch_key == "efficientnetb0":
+        # data_preparation.py normalizes pixels to [0, 1]; scale back to [0, 255]
+        x = layers.Rescaling(scale=255.0)(inputs)
         base_model = keras.applications.EfficientNetB0(
             input_shape=input_shape, include_top=False, weights="imagenet"
         )
         model_name = "NeuroLens_MRI_EfficientNetB0"
     elif arch_key == "resnet50":
+        x = layers.Rescaling(scale=255.0)(inputs)
         x = keras.applications.resnet50.preprocess_input(x)
         base_model = keras.applications.ResNet50(
             input_shape=input_shape, include_top=False, weights="imagenet"
         )
         model_name = "NeuroLens_MRI_ResNet50"
     elif arch_key == "densenet121":
+        x = layers.Rescaling(scale=255.0)(inputs)
         x = keras.applications.densenet.preprocess_input(x)
         base_model = keras.applications.DenseNet121(
             input_shape=input_shape, include_top=False, weights="imagenet"

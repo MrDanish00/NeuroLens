@@ -33,7 +33,7 @@ from config.settings import (
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-SUPPORTED_ARCHS = ("efficientnetb0", "resnet50", "densenet121")
+SUPPORTED_ARCHS = ("mobilenetv2", "efficientnetb0", "resnet50", "densenet121")
 
 
 def evaluate_architecture(arch: str, dataset_path: str) -> dict:
@@ -114,6 +114,7 @@ def evaluate_architecture(arch: str, dataset_path: str) -> dict:
 def build_comparison_csv() -> str:
     """Combine available evaluation_metrics_*.json files into cnn_comparison_summary.csv."""
     candidates = [
+        ("MobileNetV2 (Suite)", os.path.join(RESULTS_TESTING_DIR, "evaluation_metrics_mobilenetv2.json")),
         ("MobileNetV2 (Frozen)", os.path.join(RESULTS_TESTING_DIR, "evaluation_metrics.json")),
         ("MobileNetV2 (Fine-Tuned)", os.path.join(RESULTS_TESTING_DIR, "evaluation_metrics_finetuned.json")),
         ("EfficientNetB0", os.path.join(RESULTS_TESTING_DIR, "evaluation_metrics_efficientnetb0.json")),
