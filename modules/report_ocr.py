@@ -39,18 +39,20 @@ def _configure_tesseract(pytesseract_mod) -> bool:
     return False
 
 
-def _run_tesseract(preprocessed_image: np.ndarray, psm: int = TESSERACT_PSM) -> tuple[str, str | None]:
+def _run_tesseract(
+    preprocessed_image: np.ndarray, psm: int = TESSERACT_PSM
+) -> tuple[str, float | None, str | None]:
     """
     Run Tesseract OCR on a preprocessed (grayscale/binary) NumPy image.
 
-    Returns (extracted_text, error_message_or_none).
+    Returns (extracted_text, avg_confidence_pct_or_none, error_message_or_none).
     """
     try:
         import pytesseract
     except ImportError:
         msg = "pytesseract is not installed. Install it with: pip install pytesseract"
         logger.error(msg)
-        return "", msg
+        return "", None, msg
 
     if not _configure_tesseract(pytesseract):
         msg = (
@@ -58,20 +60,28 @@ def _run_tesseract(preprocessed_image: np.ndarray, psm: int = TESSERACT_PSM) -> 
             "Program Files directories. Please install Tesseract OCR."
         )
         logger.error(msg)
-        return "", msg
+        return "", None, msg
 
     try:
         pil_img = Image.fromarray(preprocessed_image)
-        text = pytesseract.image_to_string(pil_img, config=f"--psm {psm}")
-        return text, None
+        config = f"--psm {psm}"
+        text = pytesseract.image_to_string(pil_img, config=config)
+        data = pytesseract.image_to_data(
+            pil_img, config=config, output_type=pytesseract.Output.DICT
+        )
+        confs = [
+            float(c) for c in data.get("conf", []) if str(c).lstrip("-").isdigit() and float(c) >= 0
+        ]
+        avg_conf = round(sum(confs) / len(confs), 1) if confs else None
+        return text, avg_conf, None
     except Exception as exc:
         logger.warning("Tesseract OCR failed: %s", exc)
-        return "", f"Tesseract OCR failed: {exc}"
+        return "", None, f"Tesseract OCR failed: {exc}"
 
 
 def extract_text_from_image_bytes(file_bytes: bytes) -> dict:
     """Extract text from an image file (JPG, PNG, etc.) provided as bytes."""
-    result = {"success": False, "text": "", "error": None, "source_type": "image"}
+    result = {"success": False, "text": "", "confidence": None, "error": None, "source_type": "image"}
 
     image = load_image_from_bytes(file_bytes)
     if image is None:
@@ -79,13 +89,14 @@ def extract_text_from_image_bytes(file_bytes: bytes) -> dict:
         return result
 
     preprocessed = preprocess_for_ocr(image)
-    text, err = _run_tesseract(preprocessed)
+    text, conf, err = _run_tesseract(preprocessed)
     if err is not None:
         result["error"] = err
         return result
 
     result["success"] = True
     result["text"] = text
+    result["confidence"] = conf
     return result
 
 
@@ -123,6 +134,7 @@ def extract_text_from_pdf_bytes(file_bytes: bytes) -> dict:
         "success": False,
         "text": "",
         "pages": 0,
+        "confidence": None,
         "error": None,
         "source_type": "pdf",
     }
@@ -133,6 +145,7 @@ def extract_text_from_pdf_bytes(file_bytes: bytes) -> dict:
         result["success"] = True
         result["text"] = text
         result["pages"] = num_pages
+        result["confidence"] = 100.0
         return result
 
     try:
@@ -154,18 +167,22 @@ def extract_text_from_pdf_bytes(file_bytes: bytes) -> dict:
         return result
 
     all_text_parts = []
+    page_confs = []
     for page_num, pil_page in enumerate(pages, start=1):
         page_array = np.array(pil_page.convert("RGB"))
         preprocessed = preprocess_for_ocr(page_array)
-        page_text, err = _run_tesseract(preprocessed)
+        page_text, page_conf, err = _run_tesseract(preprocessed)
         if err is not None:
             result["error"] = err
             return result
         all_text_parts.append(f"--- Page {page_num} ---\n{page_text}")
+        if page_conf is not None:
+            page_confs.append(page_conf)
 
     result["success"] = True
     result["text"] = "\n\n".join(all_text_parts)
     result["pages"] = len(pages)
+    result["confidence"] = round(sum(page_confs) / len(page_confs), 1) if page_confs else None
     return result
 
 

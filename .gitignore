@@ -12,11 +12,16 @@ __pycache__/
 venv/
 env/
 .venv/
+.env
 .env/
 
 # Dataset — do not commit (too large; see README for download instructions)
 data/
 Data/
+Data_Clean/
+Dataset/
+"archive (5)/"
+"Epic and CSCR hospital Dataset/"
 dataset/
 datasets/
 *.h5

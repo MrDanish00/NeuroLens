@@ -13,7 +13,7 @@ import os
 # runs correctly regardless of where on disk it is placed.
 # ---------------------------------------------------------------------------
 PROJECT_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-DATASET_DIR = os.path.join(PROJECT_ROOT, "Data")
+DATASET_DIR = os.path.join(PROJECT_ROOT, "Data_Clean")
 
 # ---------------------------------------------------------------------------
 # Module A — Brain MRI Classification
@@ -30,7 +30,7 @@ MRI_CHANNELS = 3
 MRI_CLASSES = ["Glioma", "Meningioma", "No Tumor", "Pituitary"]
 
 # Path to the saved Keras model file produced by training/train_model.py.
-MODEL_PATH = os.path.join(PROJECT_ROOT, "models", "neurolens_mri_model.keras")
+MODEL_PATH = os.path.join(PROJECT_ROOT, "models", "neurolens_mri_model_finetuned.keras")
 
 # ---------------------------------------------------------------------------
 # Module B — Medical Report OCR

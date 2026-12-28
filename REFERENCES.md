@@ -91,6 +91,10 @@ development of NeuroLens AI.  Academic integrity requires proper attribution.
 8. Harrison's Principles of Internal Medicine, 20th Edition.
    McGraw-Hill Education. (Reference for clinical laboratory reference intervals.)
 
+9. Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017).
+   Grad-CAM: Visual explanations from deep networks via gradient-based localization.
+   *IEEE International Conference on Computer Vision (ICCV 2017)*, 618–626.
+
 ---
 
 ## Notes on Originality

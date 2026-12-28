@@ -1,0 +1,87 @@
+{
+  "image_ocr": {
+    "ocr_success": true,
+    "error": null,
+    "parsed_count": 2,
+    "results": [
+      {
+        "test_key": "hemoglobin",
+        "display_name": "Hemoglobin",
+        "raw_line": "Hemoglobin: 11.2g/dL Ref 120-160",
+        "value": 11.2,
+        "unit": "g/dL",
+        "ref_low": 120.0,
+        "ref_high": 160.0,
+        "uncertain": false,
+        "status": "Below Range",
+        "range_source": "report",
+        "effective_low": 120.0,
+        "effective_high": 160.0
+      },
+      {
+        "test_key": "fasting_glucose",
+        "display_name": "Fasting Blood Glucose",
+        "raw_line": "Fasting Blood Glucose: 135 mg/dL. Ret 70 - 100",
+        "value": 135.0,
+        "unit": "mg/dL.",
+        "ref_low": 70.0,
+        "ref_high": 100.0,
+        "uncertain": false,
+        "status": "Above Range",
+        "range_source": "report",
+        "effective_low": 70.0,
+        "effective_high": 100.0
+      }
+    ]
+  },
+  "scanned_pdf": {
+    "ocr_success": true,
+    "pages": 1,
+    "error": null,
+    "parsed_count": 3,
+    "results": [
+      {
+        "test_key": "hemoglobin",
+        "display_name": "Hemoglobin",
+        "raw_line": "Hemoglobin: 11.2 g/dL Ref 12.0-16.0",
+        "value": 11.2,
+        "unit": "g/dL",
+        "ref_low": 12.0,
+        "ref_high": 16.0,
+        "uncertain": false,
+        "status": "Below Range",
+        "range_source": "report",
+        "effective_low": 12.0,
+        "effective_high": 16.0
+      },
+      {
+        "test_key": "wbc",
+        "display_name": "WBC Count",
+        "raw_line": "WBC Count 7.6x1049/L Ref 40-110",
+        "value": 7.6,
+        "unit": "x1049/L",
+        "ref_low": 40.0,
+        "ref_high": 110.0,
+        "uncertain": false,
+        "status": "Below Range",
+        "range_source": "report",
+        "effective_low": 40.0,
+        "effective_high": 110.0
+      },
+      {
+        "test_key": "fasting_glucose",
+        "display_name": "Fasting Blood Glucose",
+        "raw_line": "Fasting Blood Glucose: 135 mg/dL Ref. 70-100",
+        "value": 135.0,
+        "unit": "mg/dL",
+        "ref_low": 70.0,
+        "ref_high": 100.0,
+        "uncertain": false,
+        "status": "Above Range",
+        "range_source": "report",
+        "effective_low": 70.0,
+        "effective_high": 100.0
+      }
+    ]
+  }
+}
