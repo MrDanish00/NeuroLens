@@ -484,5 +484,3 @@ streamlit run app.py
 ```
 
 The UI includes a theme selector (Light/Dark) in the sidebar. Use the **MRI Classifier** page to upload an image and get predictions, and the **Report Explainer** page for lab report analysis.
-
-<!-- NeuroLens AI -->

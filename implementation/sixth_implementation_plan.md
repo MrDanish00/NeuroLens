@@ -53,5 +53,3 @@ Create `training/evaluate_cnn_suite.py` to evaluate each saved model on the same
 - Run `py_compile` on `training/train_cnn_suite.py` and `training/evaluate_cnn_suite.py`.
 - Verify that `build_model(arch)` instantiates all 3 architectures cleanly without errors.
 - Do **not** run training or testing until you explicitly command it.
-
-<!-- NeuroLens AI -->

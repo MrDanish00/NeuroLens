@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Quick functional test for the pure-Python modules (no cv2/tensorflow needed).
 Tests: report_parser, reference_comparison, explanation_engine

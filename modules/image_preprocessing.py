@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 NeuroLens AI — Image Preprocessing for MRI Classification
 ===========================================================

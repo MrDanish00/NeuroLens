@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 NeuroLens AI — PDF Report Generator
 =====================================

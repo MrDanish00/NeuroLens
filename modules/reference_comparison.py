@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 NeuroLens AI — Reference Range Comparison Engine
 ==================================================

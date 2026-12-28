@@ -39,5 +39,3 @@ model = _load_model()
 ```
 
 The model is cached after the first load so it is not reloaded on every request.
-
-<!-- NeuroLens AI -->

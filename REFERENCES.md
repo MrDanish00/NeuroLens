@@ -104,5 +104,3 @@ development of NeuroLens AI.  Academic integrity requires proper attribution.
 - Established open-source libraries are used where appropriate and are acknowledged above.
 - The dataset is publicly available and properly attributed.
 - No patient data was used or collected.
-
-<!-- NeuroLens AI -->

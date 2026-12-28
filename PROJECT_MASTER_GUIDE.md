@@ -102,5 +102,3 @@ Pituitary           0           2         0        398
 ### Future Work
 - **MRI:** Benchmark `EfficientNetB0/B3`, `ResNet50`, and `DenseNet121`; add perceptual-hash deduplication; apply `MixUp`/`CutMix` and focal loss; integrate out-of-distribution (OOD) detection and 5-fold cross-validation.
 - **PDF/Report Explainer:** Add `pdfplumber` layout-aware table parsing, automatic image deskewing, editable extracted values in the UI, and expanded panels (Lipid, LFTs, Thyroid, HbA1c).
-
-<!-- NeuroLens AI -->

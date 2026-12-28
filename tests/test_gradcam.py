@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 Unit tests for modules/gradcam.py using a tiny synthetic Keras model.
 Does not require the trained .keras file on disk.

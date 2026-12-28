@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """
 NeuroLens AI — Multi-Architecture CNN Training Suite
 ====================================================
