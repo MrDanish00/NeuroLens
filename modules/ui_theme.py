@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 NeuroLens AI — Shared UI Theme & Layout Helpers
 ===============================================

@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 NeuroLens AI — Multi-Architecture CNN Evaluation & Comparison Suite
 ===================================================================

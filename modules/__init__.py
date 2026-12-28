@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 NeuroLens AI — modules package initializer.
 Importing this package does nothing on its own; individual modules

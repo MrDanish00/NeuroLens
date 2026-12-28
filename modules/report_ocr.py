@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 NeuroLens AI — OCR Module (Report Text Extraction)
 ====================================================

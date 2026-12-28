@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 Unit tests for modules/llm_explainer.py (fallback path only; no real API key needed).
 """

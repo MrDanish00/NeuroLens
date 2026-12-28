@@ -74,3 +74,5 @@ Confirm the same data split was used in both runs (ask the agent directly — th
 Get the confusion matrix numbers (the raw grid, like you shared for the original model) so we can see exactly where the remaining Glioma→Meningioma errors are landing.
 Switch the app to this model and re-verify Grad-CAM, if not already done.
 Recalibrate temperature scaling fresh on this model.
+
+<!-- NeuroLens AI -->

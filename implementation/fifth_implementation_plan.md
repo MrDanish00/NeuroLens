@@ -62,3 +62,5 @@
 ## Step 6: Verification
 - Re-run `training/data_preparation.py` on `Data_Clean/` to confirm 0 duplicates and clean train/val/test splits.
 - Run `pytest` to ensure all existing unit tests continue to pass.
+
+<!-- NeuroLens AI -->

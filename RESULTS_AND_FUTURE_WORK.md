@@ -213,3 +213,5 @@ The MRI classifier is a **Convolutional Neural Network (CNN) built with MobileNe
 2. **Reproducibility:** Pin dependency versions, log experiments (seed, config, metrics), and save a model card with each trained model.
 3. **Packaging:** Add a `Dockerfile` bundling Tesseract OCR and Poppler so the app runs without manual system installs.
 4. **Ethics & Safety:** Keep the *"not a medical device"* disclaimer visible on every page and document known failure cases.
+
+<!-- NeuroLens AI -->

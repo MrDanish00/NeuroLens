@@ -75,3 +75,5 @@ This document explains everything done so far in simple terms: what problems we 
 ### Key Takeaway
 - The gap between training accuracy (**85.79%**) and unseen testing accuracy (**79.61%**) is **~6.2%**, which shows the model is generalizing well without severe overfitting.
 - **No Tumor** (90.99% test F1) and **Pituitary** (85.34% test F1) are strong; **Meningioma** (64.40% test F1) is the main area for future improvement (e.g., fine-tuning the top layers of `MobileNetV2`).
+
+<!-- NeuroLens AI -->

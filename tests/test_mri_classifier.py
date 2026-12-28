@@ -1,3 +1,4 @@
+# -*- coding: utf-8 -*-
 """
 NeuroLens AI — Unit Tests: MRI Classifier Helpers
 ===================================================

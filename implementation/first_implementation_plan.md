@@ -67,3 +67,5 @@
 - **Calibrated Confidence**: Model no longer outputs blanket 90–95%+ confidence on every uploaded image; ECE is reduced and incorrect/ambiguous predictions show appropriately lower confidence.
 - **Reproducibility**: Full training and evaluation pipeline runs cleanly via `.venv` with documented metrics in `results/`.
 - **Originality**: Zero plagiarized code or text.
+
+<!-- NeuroLens AI -->
