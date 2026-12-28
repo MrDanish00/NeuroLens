@@ -1,11 +1,7 @@
-"""
-Quick functional test for the pure-Python modules (no cv2/tensorflow needed).
-Tests: report_parser, reference_comparison, explanation_engine
-"""
 import sys, os
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-# ---- Test: report_parser ----
+                               
 print("=== Report Parser Tests ===")
 from modules.report_parser import parse_lab_results, find_test_in_line, _parse_numeric
 
@@ -47,7 +43,7 @@ assert wbc["value"] == 7.5
 assert wbc["ref_low"] == 4.0 and wbc["ref_high"] == 11.0, f"Wrong WBC range: {wbc['ref_low']}-{wbc['ref_high']}"
 print("  Multi-line range isolation & exponent unit handling: PASS")
 
-# No duplicates
+               
 text_dup = "Hemoglobin 12.5\nHemoglobin 12.5\n"
 dup_res = parse_lab_results(text_dup)
 hb_entries = [r for r in dup_res if r["test_key"] == "hemoglobin"]
@@ -57,7 +53,7 @@ print("  Deduplication: PASS")
 assert parse_lab_results("") == []
 print("  Empty text returns []: PASS")
 
-# ---- Test: reference_comparison ----
+                                      
 print()
 print("=== Reference Comparison Tests ===")
 from modules.reference_comparison import (
@@ -102,7 +98,7 @@ print("  Input dict not mutated: PASS")
 assert compare_all_results([]) == []
 print("  Empty list: PASS")
 
-# ---- Test: explanation_engine ----
+                                    
 print()
 print("=== Explanation Engine Tests ===")
 from modules.explanation_engine import (

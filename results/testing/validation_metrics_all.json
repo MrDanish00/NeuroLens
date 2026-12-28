@@ -1,0 +1,54 @@
+{
+  "num_samples": 901,
+  "rows": [
+    {
+      "Model": "ResNet50",
+      "Accuracy": 0.8824,
+      "Precision": 0.882,
+      "Recall": 0.8824,
+      "F1-Score": 0.8817
+    },
+    {
+      "Model": "DenseNet121",
+      "Accuracy": 0.8413,
+      "Precision": 0.8387,
+      "Recall": 0.8413,
+      "F1-Score": 0.8362
+    },
+    {
+      "Model": "MobileNetV2 (Suite)",
+      "Accuracy": 0.8346,
+      "Precision": 0.8355,
+      "Recall": 0.8346,
+      "F1-Score": 0.8334
+    },
+    {
+      "Model": "EfficientNetB0",
+      "Accuracy": 0.8446,
+      "Precision": 0.852,
+      "Recall": 0.8446,
+      "F1-Score": 0.8437
+    },
+    {
+      "Model": "Soft Voting (Equal)",
+      "Accuracy": 0.8801,
+      "Precision": 0.88,
+      "Recall": 0.8801,
+      "F1-Score": 0.8788
+    },
+    {
+      "Model": "Soft Voting (Weighted)",
+      "Accuracy": 0.8801,
+      "Precision": 0.88,
+      "Recall": 0.8801,
+      "F1-Score": 0.8788
+    },
+    {
+      "Model": "Stacking Ensemble (LogReg)",
+      "Accuracy": 0.8957,
+      "Precision": 0.8958,
+      "Recall": 0.8957,
+      "F1-Score": 0.8956
+    }
+  ]
+}

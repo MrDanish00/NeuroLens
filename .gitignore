@@ -19,7 +19,10 @@ env/
 data/
 Data/
 Data_Clean/
+Data_Guard/
+Data_Guard.zip
 Dataset/
+modality_dataset/
 "archive (5)/"
 "Epic and CSCR hospital Dataset/"
 dataset/
@@ -73,3 +76,9 @@ uploaded_reports/
 htmlcov/
 .coverage
 coverage.xml
+
+# Internal backups, planning docs, and notebooks
+Backup/
+implementation/
+markdown/
+notebooks/

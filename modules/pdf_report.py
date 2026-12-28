@@ -1,11 +1,3 @@
-"""
-NeuroLens AI — PDF Report Generator
-=====================================
-Generates a clean, professional PDF summary for Module A (Brain MRI Classification),
-including the uploaded MRI image, model attention overlay (if available),
-predicted class & probabilities, interpretation notes, optional AI detailed
-analysis, and the mandatory educational/clinical disclaimer.
-"""
 
 import io
 import re
@@ -31,7 +23,6 @@ from reportlab.platypus import (
 
 
 def _array_to_png_buffer(img_array: np.ndarray) -> io.BytesIO:
-    """Convert a NumPy RGB/grayscale image array into an in-memory PNG buffer."""
     arr = img_array
     if arr.dtype != np.uint8:
         arr = np.uint8(255 * np.clip(arr, 0.0, 1.0)) if arr.max() <= 1.0 else np.uint8(np.clip(arr, 0, 255))
@@ -43,14 +34,13 @@ def _array_to_png_buffer(img_array: np.ndarray) -> io.BytesIO:
 
 
 def _markdown_to_rl_blocks(md_text: str, styles: dict) -> list:
-    """Convert simple Markdown headings, bullets, and bold text into ReportLab flowables."""
     blocks = []
     for raw_line in (md_text or "").splitlines():
         line = raw_line.strip()
         if not line or line == "---":
             continue
 
-        # Escape XML special characters before inserting <b> tags
+                                                                 
         safe = escape(line)
         safe = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", safe)
 
@@ -77,9 +67,6 @@ def generate_mri_pdf_report(
     overlay_rgb: Optional[np.ndarray] = None,
     ai_analysis_text: Optional[str] = None,
 ) -> bytes:
-    """
-    Build and return a professional PDF report as raw bytes.
-    """
     buf = io.BytesIO()
     doc = SimpleDocTemplate(
         buf,
@@ -165,9 +152,8 @@ def generate_mri_pdf_report(
     story = []
     timestamp = datetime.now().strftime("%Y-%m-%d %H:%M")
 
-    # Header
-    # Sanitize any em-dashes / en-dashes to regular hyphens
-    ai_analysis_text = (ai_analysis_text or "").replace("—", "-").replace("–", "-")
+            
+    ai_analysis_text = (ai_analysis_text or "").replace("-", "-").replace("-", "-")
     story.append(Paragraph("NeuroLens AI - Brain MRI Analysis Report", styles["title"]))
     story.append(
         Paragraph(
@@ -178,7 +164,7 @@ def generate_mri_pdf_report(
     )
     story.append(HRFlowable(width="100%", thickness=1, color=colors.HexColor("#CBD5E1"), spaceAfter=10))
 
-    # Classification Summary Table
+                                  
     story.append(Paragraph("Classification Summary", styles["section"]))
     summary_rows = [
         ["Predicted Category", label, "Top Confidence", f"{confidence * 100:.1f}%"],
@@ -204,7 +190,7 @@ def generate_mri_pdf_report(
     story.append(summary_table)
     story.append(Spacer(1, 8))
 
-    # Probability Distribution Table
+                                    
     prob_rows = [["Class", "Probability"]]
     for cls, prob in sorted(all_probs.items(), key=lambda x: -x[1]):
         prob_rows.append([cls, f"{prob * 100:.1f}%"])
@@ -230,7 +216,7 @@ def generate_mri_pdf_report(
     story.append(prob_table)
     story.append(Spacer(1, 10))
 
-    # Embedded MRI Images (Original + Attention Overlay if available)
+                                                                     
     if orig_rgb is not None:
         story.append(Paragraph("MRI Scan & Model Attention", styles["section"]))
         img_size = 2.4 * inch
@@ -269,19 +255,19 @@ def generate_mri_pdf_report(
         story.append(img_table)
         story.append(Spacer(1, 8))
 
-    # Interpretation Notes
+                          
     story.append(Paragraph("Interpretation Notes", styles["section"]))
-    label_exp = explanation.get("label_explanation", "").replace("—", "-").replace("–", "-")
-    conf_note = explanation.get("confidence_note", "").replace("—", "-").replace("–", "-")
+    label_exp = explanation.get("label_explanation", "").replace("-", "-").replace("-", "-")
+    conf_note = explanation.get("confidence_note", "").replace("-", "-").replace("-", "-")
     story.append(Paragraph(escape(label_exp), styles["body"]))
     story.append(Paragraph(escape(conf_note), styles["body"]))
 
-    # Optional AI Detailed Analysis
+                                   
     if ai_analysis_text and ai_analysis_text.strip():
         story.append(Paragraph("AI Detailed Analysis & Suggested Measures", styles["section"]))
         story.extend(_markdown_to_rl_blocks(ai_analysis_text, styles))
 
-    # Mandatory Disclaimer Box
+                              
     story.append(Spacer(1, 10))
     disclaimer_text = escape(
         explanation.get(

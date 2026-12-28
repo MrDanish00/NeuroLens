@@ -1,9 +1,3 @@
-"""
-NeuroLens AI — Unit Tests: Reference Range Comparison
-=======================================================
-Tests the comparison logic with synthetic parsed results.
-Run with: pytest tests/test_reference_comparison.py -v
-"""
 
 import sys
 import os
@@ -30,7 +24,6 @@ def _make_result(
     ref_high=17.5,
     uncertain=False,
 ):
-    """Helper: create a minimal parsed result dict."""
     return {
         "test_key": test_key,
         "display_name": display_name,
@@ -75,10 +68,10 @@ class TestCompareResult:
         assert r["status"] == STATUS_UNCERTAIN
 
     def test_uses_config_fallback_when_no_report_range(self):
-        # Hemoglobin is in our config — fallback should kick in
+                                                               
         result = _make_result(ref_low=None, ref_high=None)
         r = compare_result(result)
-        # Should not be uncertain because fallback exists
+                                                         
         assert r["status"] in (STATUS_WITHIN, STATUS_BELOW, STATUS_ABOVE)
         assert r["range_source"] == "config_fallback"
 

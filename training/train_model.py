@@ -1,26 +1,3 @@
-"""
-NeuroLens AI — CNN Model Training Script
-==========================================
-Builds, trains, and saves the brain MRI classification model.
-
-Architecture overview:
-  - Three convolutional blocks, each with Conv2D → ReLU → MaxPool.
-  - Dropout after each block to reduce overfitting.
-  - Global Average Pooling instead of Flatten — this reduces the
-    parameter count substantially and helps the model generalise.
-  - Two Dense layers with ReLU, followed by a 4-class Softmax output.
-
-The architecture is intentionally moderate in depth — deep enough to
-learn meaningful MRI features, but simple enough to train on a CPU or
-a free Colab GPU in a reasonable time.
-
-Usage:
-  python training/train_model.py --dataset_path /path/to/dataset
-
-Outputs:
-  models/neurolens_mri_model.keras   — the trained model
-  results/training_curves.png        — accuracy and loss curves
-"""
 
 import argparse
 import logging
@@ -29,7 +6,7 @@ import sys
 
 import numpy as np
 
-# Allow imports from project root
+                                 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config.settings import (
@@ -49,23 +26,11 @@ from config.settings import (
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-# Fix random seed for reproducibility
+                                     
 np.random.seed(RANDOM_SEED)
 
 
 def build_cnn_model(input_shape: tuple, num_classes: int):
-    """
-    Build the NeuroLens MRI classification model using MobileNetV2 transfer learning.
-
-    Parameters
-    ----------
-    input_shape : (H, W, C)  — matches MRI_IMAGE_SIZE + MRI_CHANNELS
-    num_classes : number of output classes (4 for this project)
-
-    Returns
-    -------
-    A compiled Keras Model.
-    """
     import tensorflow as tf
     from tensorflow import keras
     from tensorflow.keras import layers
@@ -80,7 +45,7 @@ def build_cnn_model(input_shape: tuple, num_classes: int):
     base_model.trainable = False
 
     inputs = keras.Input(shape=input_shape)
-    # Data pipeline scales pixels to [0, 1]; MobileNetV2 expects [-1, 1].
+                                                                         
     x = layers.Rescaling(scale=2.0, offset=-1.0)(inputs)
     x = base_model(x, training=False)
     x = layers.GlobalAveragePooling2D()(x)
@@ -101,35 +66,20 @@ def build_cnn_model(input_shape: tuple, num_classes: int):
 
 
 def create_data_augmentation():
-    """
-    Create a Keras data augmentation pipeline for training images.
-
-    Augmentation artificially increases dataset diversity by applying
-    random transformations.  This helps the model generalise to MRI
-    scans that are slightly rotated, flipped, or differently zoomed.
-
-    We only augment training images; validation and test images are
-    never augmented to ensure fair evaluation.
-    """
     from tensorflow.keras import layers, Sequential
 
     return Sequential(
         [
             layers.RandomFlip("horizontal"),
-            layers.RandomRotation(0.05),   # ±5% rotation
-            layers.RandomZoom(0.05),       # ±5% zoom
-            layers.RandomContrast(0.05),   # slight contrast variation
+            layers.RandomRotation(0.05),                 
+            layers.RandomZoom(0.05),                 
+            layers.RandomContrast(0.05),                              
         ],
         name="data_augmentation",
     )
 
 
 def prepare_finetune_model(base_model_path: str = MODEL_PATH, unfreeze_last_n: int = 35):
-    """
-    Load an existing saved model, unfreeze the last `unfreeze_last_n` layers
-    of its nested MobileNetV2 backbone (keeping all BatchNormalization layers
-    frozen in inference mode), and recompile with a low learning rate (5e-5).
-    """
     from tensorflow import keras
 
     if not os.path.isfile(base_model_path):
@@ -166,18 +116,12 @@ def prepare_finetune_model(base_model_path: str = MODEL_PATH, unfreeze_last_n: i
 
 
 def train_model(dataset_path: str, finetune: bool = False):
-    """
-    Main training function.
-
-    Loads data, builds (or loads for fine-tuning) the model, trains it with
-    early stopping and learning-rate reduction, and saves the result.
-    """
     import tensorflow as tf
     from tensorflow.keras import callbacks
 
     from training.data_preparation import prepare_splits
 
-    # --- Load and split data ---
+                                 
     logger.info("Preparing dataset from: %s", dataset_path)
     splits = prepare_splits(dataset_path)
     X_train, y_train = splits["X_train"], splits["y_train"]
@@ -189,13 +133,10 @@ def train_model(dataset_path: str, finetune: bool = False):
         len(X_val),
     )
 
-    # --- Create TensorFlow datasets ---
-    # Using tf.data for efficiency — it pipelines loading, augmentation,
-    # and GPU transfer so the GPU is never waiting for data.
+                                        
     augmentation = create_data_augmentation()
 
     def augment(x, y):
-        """Apply augmentation during training."""
         x = augmentation(x, training=True)
         return x, y
 
@@ -213,7 +154,7 @@ def train_model(dataset_path: str, finetune: bool = False):
         .prefetch(tf.data.AUTOTUNE)
     )
 
-    # --- Build or load model ---
+                                 
     if finetune:
         logger.info("Fine-tuning mode: loading base model from %s", MODEL_PATH)
         model = prepare_finetune_model(MODEL_PATH, unfreeze_last_n=35)
@@ -233,21 +174,21 @@ def train_model(dataset_path: str, finetune: bool = False):
 
     model.summary(print_fn=lambda line: logger.info("%s", line))
 
-    # --- Callbacks ---
+                       
     os.makedirs(os.path.dirname(curves_path), exist_ok=True)
     os.makedirs(os.path.dirname(output_model_path), exist_ok=True)
 
     callback_list = [
-        # EarlyStopping monitors validation loss and stops training when
-        # it stops improving, preventing overfitting.
+                                                                        
+                                                     
         callbacks.EarlyStopping(
             monitor="val_loss",
             patience=4,
             restore_best_weights=True,
             verbose=1,
         ),
-        # ReduceLROnPlateau halves the learning rate when validation loss
-        # plateaus, allowing finer optimisation.
+                                                                         
+                                                
         callbacks.ReduceLROnPlateau(
             monitor="val_loss",
             factor=0.5,
@@ -255,7 +196,7 @@ def train_model(dataset_path: str, finetune: bool = False):
             min_lr=1e-7,
             verbose=1,
         ),
-        # Save the best model checkpoint automatically.
+                                                       
         callbacks.ModelCheckpoint(
             filepath=output_model_path,
             monitor="val_accuracy",
@@ -264,7 +205,7 @@ def train_model(dataset_path: str, finetune: bool = False):
         ),
     ]
 
-    # --- Train ---
+                   
     logger.info("Starting %s for up to %d epochs.", "fine-tuning" if finetune else "training", epochs)
     history = model.fit(
         train_ds,
@@ -275,24 +216,21 @@ def train_model(dataset_path: str, finetune: bool = False):
 
     logger.info("Training complete.  Best model saved to: %s", output_model_path)
 
-    # --- Save training curves ---
+                                  
     _save_training_curves(history, curves_path=curves_path)
 
     return model, history
 
 
 def _save_training_curves(history, curves_path: str = TRAINING_CURVES_PATH):
-    """
-    Save accuracy and loss curves to `curves_path`.
-    """
     import matplotlib
-    matplotlib.use("Agg")  # Use non-interactive backend for saving files
+    matplotlib.use("Agg")                                                
     import matplotlib.pyplot as plt
 
     fig, axes = plt.subplots(1, 2, figsize=(12, 4))
-    fig.suptitle("NeuroLens AI — Training Curves", fontsize=14)
+    fig.suptitle("NeuroLens AI - Training Curves", fontsize=14)
 
-    # Accuracy plot
+                   
     axes[0].plot(history.history["accuracy"], label="Training Accuracy")
     axes[0].plot(history.history["val_accuracy"], label="Validation Accuracy")
     axes[0].set_title("Accuracy")
@@ -300,7 +238,7 @@ def _save_training_curves(history, curves_path: str = TRAINING_CURVES_PATH):
     axes[0].set_ylabel("Accuracy")
     axes[0].legend()
 
-    # Loss plot
+               
     axes[1].plot(history.history["loss"], label="Training Loss")
     axes[1].plot(history.history["val_loss"], label="Validation Loss")
     axes[1].set_title("Loss")
@@ -315,7 +253,7 @@ def _save_training_curves(history, curves_path: str = TRAINING_CURVES_PATH):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="NeuroLens AI — Model Training")
+    parser = argparse.ArgumentParser(description="NeuroLens AI - Model Training")
     parser.add_argument(
         "--dataset_path",
         default=DATASET_DIR,

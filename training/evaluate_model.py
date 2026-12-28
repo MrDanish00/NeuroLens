@@ -1,16 +1,3 @@
-"""
-NeuroLens AI — Model Evaluation Script
-========================================
-Loads the trained model and an independent test set, then computes and
-saves a full set of evaluation metrics.
-
-Usage:
-  python training/evaluate_model.py --dataset_path /path/to/dataset
-
-Outputs (saved to results/):
-  evaluation_metrics.json  — accuracy, precision, recall, F1, per-class report
-  confusion_matrix.png     — visual confusion matrix
-"""
 
 import argparse
 import json
@@ -37,10 +24,6 @@ logger = logging.getLogger(__name__)
 
 
 def evaluate_model(dataset_path: str, split: str = "testing", model_path: str = MODEL_PATH):
-    """
-    Load the trained model and evaluate it on either the Testing or Training
-    split, saving metrics and confusion matrix to results/<split>/.
-    """
     from tensorflow import keras
     from sklearn.metrics import (
         accuracy_score,
@@ -57,7 +40,7 @@ def evaluate_model(dataset_path: str, split: str = "testing", model_path: str = 
 
     from training.data_preparation import load_images_from_directory, prepare_splits
 
-    # --- Load evaluation data ---
+                                  
     split_dir_name = "Training" if split == "training" else "Testing"
     split_dir = os.path.join(dataset_path, split_dir_name)
     if os.path.isdir(split_dir):
@@ -69,7 +52,7 @@ def evaluate_model(dataset_path: str, split: str = "testing", model_path: str = 
         X_eval, y_eval = splits["X_test"], splits["y_test"]
     logger.info("Evaluation samples (%s): %d", split, len(X_eval))
 
-    # --- Load model ---
+                        
     if not os.path.isfile(model_path):
         logger.error("Model not found at '%s'.  Run train_model.py first.", model_path)
         sys.exit(1)
@@ -77,12 +60,12 @@ def evaluate_model(dataset_path: str, split: str = "testing", model_path: str = 
     logger.info("Loading model from: %s", model_path)
     model = keras.models.load_model(model_path)
 
-    # --- Predict ---
+                     
     logger.info("Running predictions on %s set...", split)
     predictions = model.predict(X_eval, batch_size=TRAIN_BATCH_SIZE, verbose=1)
     y_pred = np.argmax(predictions, axis=1)
 
-    # --- Compute metrics ---
+                             
     accuracy = accuracy_score(y_eval, y_pred)
     precision = precision_score(y_eval, y_pred, average="weighted", zero_division=0)
     recall = recall_score(y_eval, y_pred, average="weighted", zero_division=0)
@@ -97,7 +80,7 @@ def evaluate_model(dataset_path: str, split: str = "testing", model_path: str = 
     logger.info("Recall        : %.4f", recall)
     logger.info("F1-Score      : %.4f", f1)
 
-    # --- Save metrics JSON ---
+                               
     out_dir = RESULTS_TRAINING_DIR if split == "training" else RESULTS_TESTING_DIR
     os.makedirs(out_dir, exist_ok=True)
     is_custom_model = os.path.abspath(model_path) != os.path.abspath(MODEL_PATH)
@@ -119,7 +102,7 @@ def evaluate_model(dataset_path: str, split: str = "testing", model_path: str = 
         json.dump(metrics, f, indent=2)
     logger.info("Metrics saved to: %s", metrics_path)
 
-    # --- Save confusion matrix ---
+                                   
     cm = confusion_matrix(y_eval, y_pred)
     fig, ax = plt.subplots(figsize=(7, 6))
     sns.heatmap(
@@ -131,7 +114,7 @@ def evaluate_model(dataset_path: str, split: str = "testing", model_path: str = 
         yticklabels=MRI_CLASSES,
         ax=ax,
     )
-    ax.set_title(f"NeuroLens AI — Confusion Matrix ({split.title()} Set)", fontsize=13)
+    ax.set_title(f"NeuroLens AI - Confusion Matrix ({split.title()} Set)", fontsize=13)
     ax.set_xlabel("Predicted Label")
     ax.set_ylabel("True Label")
     plt.tight_layout()
@@ -143,7 +126,7 @@ def evaluate_model(dataset_path: str, split: str = "testing", model_path: str = 
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="NeuroLens AI — Model Evaluation")
+    parser = argparse.ArgumentParser(description="NeuroLens AI - Model Evaluation")
     parser.add_argument("--dataset_path", default=DATASET_DIR)
     parser.add_argument(
         "--split",

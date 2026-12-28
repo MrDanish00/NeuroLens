@@ -7,27 +7,24 @@ development of NeuroLens AI.  Academic integrity requires proper attribution.
 
 ## Datasets
 
-### Brain Tumor MRI Dataset (Primary Training Dataset)
+### Brain MRI Classification Datasets (`data/Data_Clean/`, `7,515` unique images)
 
-- **Compiled by:** Masoud Nickparvar
-- **Kaggle link:** https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset
-- **License:** Community Data License Agreement – Sharing, Version 1.0
-- **Original sources:**
+| Dataset | Source / Author | Classes / Categories |
+|---|---|---|
+| **Brain Tumor MRI Dataset** (Figshare / Cheng et al., 2015; SARTAJ; Br35H) | Masoud Nickparvar (Kaggle), Cheng (2015), Bhuvaji et al. (2020), Hamada (2020) | Glioma, Meningioma, No Tumor, Pituitary |
+| **BRISC 2025** (`brisc2025/classification_task`) | Public Benchmark | Glioma, Meningioma, No Tumor, Pituitary |
+| **Epic and CSCR Hospital Dataset** | Clinical Hospital Scans | Glioma, Meningioma, No Tumor, Pituitary |
+| **Brain Cancer MRI Dataset** | Public Dataset | Glioma, Healthy (No Tumor), Meningioma, Pituitary Macroadenoma |
+| **Brain_Dataset (4-Client Federated Split)** | Public Dataset | Glioma, Meningioma, No Tumor, Pituitary |
+| **Brain_Tumor_MRI_Dataset_Final** | Public Dataset | Glioma, Meningioma, No Tumor, Pituitary |
 
-  1. **Figshare / Cheng et al. (2015)**
-     - Cheng, J. (2015). Brain tumor dataset. figshare.
-     - https://figshare.com/articles/dataset/brain_tumor_dataset/1512427
-     - Classes: Meningioma, Glioma, Pituitary
+### NeuroLens MRI Guard Datasets (`data/Data_Guard/`, `12,775` unique images)
 
-  2. **SARTAJ Dataset**
-     - Bhuvaji, S. et al. (2020). Brain Tumor Classification (MRI).
-     - https://www.kaggle.com/datasets/sartajbhuvaji/brain-tumor-classification-mri
-     - License: CC BY 4.0
-
-  3. **Br35H — Brain Tumor Detection 2020**
-     - Hamada, A. (2020). Br35H :: Brain Tumor Detection 2020.
-     - https://www.kaggle.com/datasets/ahmedhamada0/brain-tumor-detection
-     - License: CC BY-NC-SA 4.0
+| Dataset | Role | Classes / Categories |
+|---|---|---|
+| **Merged Brain MRI (`data/Data_Clean/`)** | Positive Class (`1 = Brain MRI`, `7,276` images) | Glioma, Meningioma, No Tumor, Pituitary |
+| **Intel Image Classification Dataset** | Negative Class (`0 = Not Brain MRI`, `5,500` sampled) | Buildings, Forest, Glacier, Mountain, Sea, Street |
+| **Generalized Medical Image Modality Dataset** | Negative Class (`0 = Not Brain MRI`, `1,500` sampled) | CT, X-ray, Ultrasound (`MRI` folder excluded) |
 
 ---
 
@@ -64,36 +61,7 @@ development of NeuroLens AI.  Academic integrity requires proper attribution.
 
 1. Cheng, J., Huang, W., Cao, S., Yang, R., Yang, W., Yun, Z., Wang, Z., & Feng, Q. (2015).
    Enhanced performance of brain tumor classification via tumor region augmentation and partition.
-   *PLOS ONE*, 10(10), e0140381.
-
-2. LeCun, Y., Bengio, Y., & Hinton, G. (2015).
-   Deep learning. *Nature*, 521, 436–444.
-
-3. Simonyan, K., & Zisserman, A. (2015).
-   Very deep convolutional networks for large-scale image recognition.
-   *ICLR 2015*. (Architecture influence on design decisions.)
-
-4. Ioffe, S., & Szegedy, C. (2015).
-   Batch normalization: Accelerating deep network training by reducing internal covariate shift.
-   *ICML 2015*.
-
-5. Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I., & Salakhutdinov, R. (2014).
-   Dropout: A simple way to prevent neural networks from overfitting.
-   *Journal of Machine Learning Research*, 15(1), 1929–1958.
-
-6. Lin, M., Chen, Q., & Yan, S. (2014).
-   Network in network. *ICLR 2014*. (Global Average Pooling reference.)
-
-7. Smith, R. (2007).
-   An overview of the Tesseract OCR engine.
-   *Ninth International Conference on Document Analysis and Recognition (ICDAR 2007)*.
-
-8. Harrison's Principles of Internal Medicine, 20th Edition.
-   McGraw-Hill Education. (Reference for clinical laboratory reference intervals.)
-
-9. Selvaraju, R. R., Cogswell, M., Das, A., Vedantam, R., Parikh, D., & Batra, D. (2017).
-   Grad-CAM: Visual explanations from deep networks via gradient-based localization.
-   *IEEE International Conference on Computer Vision (ICCV 2017)*, 618–626.
+   *PLOS ONE*, 10(10), e0140381. https://doi.org/10.1371/journal.pone.0140381
 
 ---
 

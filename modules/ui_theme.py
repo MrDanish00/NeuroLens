@@ -1,15 +1,8 @@
-"""
-NeuroLens AI — Shared UI Theme & Layout Helpers
-===============================================
-Provides a unified Light and Dark theme for all Streamlit pages,
-ensuring high contrast on native widgets, tables, alerts, and cards.
-"""
 
 import streamlit as st
 
 
 def _get_palette(theme: str) -> dict:
-    """Return color tokens for the selected theme ('light' or 'dark')."""
     if theme == "dark":
         return {
             "bg": "#0F172A",
@@ -64,14 +57,12 @@ def _get_palette(theme: str) -> dict:
 
 
 def get_active_theme() -> str:
-    """Return 'light' or 'dark' from session state."""
     if "nl_theme" not in st.session_state:
         st.session_state.nl_theme = "light"
     return st.session_state.nl_theme
 
 
 def apply_theme() -> str:
-    """Inject theme CSS for the current page and return the active theme name."""
     theme = get_active_theme()
     p = _get_palette(theme)
 
@@ -109,6 +100,20 @@ def apply_theme() -> str:
         [data-testid="stSidebar"] span,
         [data-testid="stSidebar"] label {{
             color: {p['text']} !important;
+        }}
+        [data-testid="stSidebarNav"]::before {{
+            content: "NeuroLens";
+            display: block;
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: {p['heading']};
+            padding: 8px 16px 8px 16px;
+            margin-bottom: 4px;
+            border-bottom: 1px solid {p['border_subtle']};
+        }}
+        [data-testid="stSidebarNav"] li:first-child,
+        [data-testid="stSidebarNavItems"] li:first-child {{
+            display: none !important;
         }}
         [data-testid="stSidebarNav"] a {{
             color: {p['text_muted']} !important;
@@ -374,7 +379,6 @@ def apply_theme() -> str:
 
 
 def render_sidebar(active_note: str = "") -> None:
-    """Render sidebar branding, theme toggle, and educational disclaimer."""
     theme = get_active_theme()
     p = _get_palette(theme)
 
@@ -383,7 +387,7 @@ def render_sidebar(active_note: str = "") -> None:
             f"""
             <div style="padding: 4px 0 12px 0; border-bottom: 1px solid {p['border_subtle']}; margin-bottom: 12px;">
                 <div style="font-size: 1.15rem; font-weight: 700; color: {p['heading']};">
-                    NeuroLens AI
+                    NeuroLens
                 </div>
                 <div style="font-size: 0.82rem; color: {p['text_muted']}; margin-top: 2px;">
                     Medical Scan &amp; Report Assistant
@@ -393,7 +397,7 @@ def render_sidebar(active_note: str = "") -> None:
             unsafe_allow_html=True,
         )
 
-        # Dark / Light theme toggle
+                                   
         is_dark = st.toggle(
             "Dark Theme",
             value=(theme == "dark"),
@@ -410,16 +414,3 @@ def render_sidebar(active_note: str = "") -> None:
                 f"{active_note}</div>",
                 unsafe_allow_html=True,
             )
-
-        st.markdown(
-            f"""
-            <div style="margin-top: 12px; padding: 12px 14px; background: {p['surface_alt']};
-                        border: 1px solid {p['border']}; border-radius: 6px;
-                        font-size: 0.8rem; color: {p['text_muted']}; line-height: 1.5;">
-                <strong style="color:{p['heading']};">Educational Prototype</strong><br>
-                Built for academic demonstration only. Not intended for clinical diagnosis
-                or medical decision-making.
-            </div>
-            """,
-            unsafe_allow_html=True,
-        )

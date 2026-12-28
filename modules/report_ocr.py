@@ -1,9 +1,3 @@
-"""
-NeuroLens AI — OCR Module (Report Text Extraction)
-====================================================
-Converts an uploaded image or PDF into plain text using Tesseract OCR
-via pytesseract (and embedded PDF text extraction when available).
-"""
 
 import io
 import logging
@@ -20,10 +14,6 @@ logger = logging.getLogger(__name__)
 
 
 def _configure_tesseract(pytesseract_mod) -> bool:
-    """
-    Ensure pytesseract can locate the Tesseract executable.
-    Checks PATH first, then common Windows installation directories.
-    """
     if shutil.which("tesseract"):
         return True
 
@@ -42,11 +32,6 @@ def _configure_tesseract(pytesseract_mod) -> bool:
 def _run_tesseract(
     preprocessed_image: np.ndarray, psm: int = TESSERACT_PSM
 ) -> tuple[str, float | None, str | None]:
-    """
-    Run Tesseract OCR on a preprocessed (grayscale/binary) NumPy image.
-
-    Returns (extracted_text, avg_confidence_pct_or_none, error_message_or_none).
-    """
     try:
         import pytesseract
     except ImportError:
@@ -80,7 +65,6 @@ def _run_tesseract(
 
 
 def extract_text_from_image_bytes(file_bytes: bytes) -> dict:
-    """Extract text from an image file (JPG, PNG, etc.) provided as bytes."""
     result = {"success": False, "text": "", "confidence": None, "error": None, "source_type": "image"}
 
     image = load_image_from_bytes(file_bytes)
@@ -101,10 +85,6 @@ def extract_text_from_image_bytes(file_bytes: bytes) -> dict:
 
 
 def _try_extract_selectable_pdf_text(file_bytes: bytes) -> tuple[str, int] | None:
-    """
-    If pypdf is available and the PDF contains embedded selectable text,
-    extract it directly without needing Poppler or OCR.
-    """
     try:
         from pypdf import PdfReader
     except ImportError:
@@ -125,11 +105,6 @@ def _try_extract_selectable_pdf_text(file_bytes: bytes) -> tuple[str, int] | Non
 
 
 def extract_text_from_pdf_bytes(file_bytes: bytes) -> dict:
-    """
-    Extract text from a PDF file provided as bytes.
-    Tries embedded selectable text first (if pypdf is installed), then
-    falls back to rendering pages via pdf2image and running Tesseract OCR.
-    """
     result = {
         "success": False,
         "text": "",
@@ -187,7 +162,6 @@ def extract_text_from_pdf_bytes(file_bytes: bytes) -> dict:
 
 
 def extract_text_from_upload(file_bytes: bytes, file_extension: str) -> dict:
-    """Dispatch OCR processing based on the uploaded file extension."""
     ext = file_extension.lower().strip(".")
 
     if ext == "pdf":

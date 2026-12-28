@@ -1,31 +1,3 @@
-"""
-NeuroLens AI — Dataset Preparation
-=====================================
-Loads brain MRI images from a directory structure, checks them for
-corruption, encodes labels, splits into train/validation/test sets,
-and returns TensorFlow datasets ready for training.
-
-Expected dataset directory layout (standard Kaggle format):
-  <dataset_root>/
-    Training/
-      glioma/      *.jpg / *.png ...
-      meningioma/
-      notumor/
-      pituitary/
-    Testing/
-      glioma/
-      meningioma/
-      notumor/
-      pituitary/
-
-If your dataset uses a flat structure with no Testing/ split, the
-script creates its own train/val/test split from Training/ only.
-
-Usage:
-  python training/data_preparation.py --dataset_path /path/to/dataset
-
-This script does NOT train the model; run train_model.py for that.
-"""
 
 import argparse
 import logging
@@ -36,7 +8,7 @@ import cv2
 import numpy as np
 from sklearn.model_selection import train_test_split
 
-# Allow imports from project root
+                                 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config.settings import (
@@ -51,7 +23,7 @@ from config.settings import (
 logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
 logger = logging.getLogger(__name__)
 
-# Map directory name variations to our canonical class list
+                                                           
 _DIR_TO_CLASS = {
     "glioma": "Glioma",
     "meningioma": "Meningioma",
@@ -63,7 +35,6 @@ _DIR_TO_CLASS = {
 
 
 def _map_dir_name(dir_name: str) -> str | None:
-    """Convert a directory name to a canonical class name, or None if unknown."""
     return _DIR_TO_CLASS.get(dir_name.lower().strip())
 
 
@@ -72,16 +43,6 @@ def load_images_from_directory(
     target_size: tuple = MRI_IMAGE_SIZE,
     seen_hashes: set | None = None,
 ) -> tuple[np.ndarray, np.ndarray, list[str], int]:
-    """
-    Walk a dataset directory, load images, check for duplicates, and assign labels.
-
-    Returns
-    -------
-    images      : np.ndarray, shape (N, H, W, 3), dtype float32, values [0, 1]
-    labels      : np.ndarray, shape (N,), dtype int32
-    skipped     : list of paths that could not be loaded
-    dup_count   : number of duplicate images skipped
-    """
     import hashlib
 
     images = []
@@ -117,7 +78,7 @@ def load_images_from_directory(
             img_rgb = cv2.cvtColor(img_bgr, cv2.COLOR_BGR2RGB)
             img_resized = cv2.resize(img_rgb, target_size, interpolation=cv2.INTER_LINEAR)
 
-            # Deduplicate across splits to prevent data leakage
+                                                               
             img_hash = hashlib.md5(img_resized.tobytes()).hexdigest()
             if img_hash in seen_hashes:
                 dup_count += 1
@@ -149,17 +110,6 @@ def load_images_from_directory(
 def prepare_splits(
     dataset_path: str,
 ) -> dict:
-    """
-    Load all images and create train / validation / test splits.
-
-    If a Testing/ subdirectory exists, it is used as the test set and
-    Training/ is split into train+validation.  Otherwise, Training/ is
-    split three ways.
-
-    Returns
-    -------
-    dict with keys: X_train, X_val, X_test, y_train, y_val, y_test
-    """
     training_dir = os.path.join(dataset_path, "Training")
     testing_dir = os.path.join(dataset_path, "Testing")
 
@@ -179,8 +129,7 @@ def prepare_splits(
 
     logger.info("Total unique training images loaded: %d", len(X_all))
 
-    # Split training images into train and validation
-    # Using stratify=y_all ensures each class has the same proportion in both sets.
+                                                     
     X_train, X_val, y_train, y_val = train_test_split(
         X_all,
         y_all,
@@ -213,7 +162,7 @@ def prepare_splits(
         )
 
     logger.info(
-        "Split sizes — Train: %d | Validation: %d | Test: %d",
+        "Split sizes - Train: %d | Validation: %d | Test: %d",
         len(X_train),
         len(X_val),
         len(X_test),
@@ -230,7 +179,7 @@ def prepare_splits(
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="NeuroLens AI — Dataset Preparation")
+    parser = argparse.ArgumentParser(description="NeuroLens AI - Dataset Preparation")
     parser.add_argument(
         "--dataset_path",
         default=DATASET_DIR,

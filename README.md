@@ -1,10 +1,8 @@
-# NeuroLens AI
+# NeuroLens
 
 ## An Intelligent Medical Scan and Report Explanation System
 
-**University of Engineering and Technology (UET) | Machine Learning — 5th Semester | 2025–2026**
-
-> **Important Disclaimer:** NeuroLens AI is a university educational project.
+> **Important Disclaimer:** NeuroLens is an educational machine learning project.
 > It is not a certified medical device and has not been validated for clinical use.
 > Never use this tool to make health decisions.
 > Always consult a qualified healthcare professional.
@@ -36,18 +34,17 @@
 
 ## Project Introduction
 
-NeuroLens AI is a machine learning application developed as a university semester project.
-The original proposal was submitted under the name MediMind AI; the final project name is
-**NeuroLens AI**.
+NeuroLens is a machine learning application for automated medical scan and laboratory report analysis.
+The original proposal was submitted under the name MediMind; the final project name is **NeuroLens**.
 
-The system contains two independent but unified modules:
+The system contains two unified modules:
 
-- **Module A** classifies brain MRI images into four categories (Glioma, Meningioma,
-  No Tumor, Pituitary) using a Convolutional Neural Network trained on a publicly
-  available dataset.
-- **Module B** reads medical laboratory reports using Tesseract OCR, extracts test
-  values, compares them against reference ranges, and provides plain-language
-  explanations of the results.
+- **Module A — Brain MRI Validator & Tumor Classifier:**
+  - **NeuroLens MRI Guard:** A binary `MobileNetV2` input validator (`99.95%` test accuracy, `0.12%` FAR, `0.00%` FRR) that checks whether an uploaded image is a valid Brain MRI before running tumor classification.
+  - **4-CNN Suite & Stacking Ensemble:** Classifies brain MRI images into four categories (`Glioma`, `Meningioma`, `No Tumor`, `Pituitary`) using `ResNet50`, `DenseNet121`, `MobileNetV2`, and `EfficientNetB0` combined via a `LogisticRegression` **Stacking Ensemble** (`88.42%` test accuracy on `data/Data_Clean/Testing`).
+  - **Explainability & Export:** Includes **Grad-CAM** visual attention heatmaps, **Gemini AI** plain-language explanations (with automatic local fallback), and **PDF Report Export**.
+- **Module B — Medical Report & PDF Explainer:**
+  - Reads medical laboratory reports (JPG, PNG, digital PDFs via `pypdf`, and scanned PDFs via `pdf2image` + Poppler + Tesseract OCR), extracts test values, compares them against reference ranges, and provides both local rule-based and **Gemini AI** explanations.
 
 The two modules are connected through a single Streamlit web interface.
 
@@ -178,22 +175,26 @@ Creatinine, Total Bilirubin, Sodium, Potassium.
 
 ## Dataset Details
 
-**Dataset Name:** Brain Tumor MRI Dataset  
-**Compiled by:** Masoud Nickparvar (Kaggle)  
-**Original Sources:** Figshare (Cheng et al., 2015), SARTAJ dataset, Br35H dataset  
-**License:** CC BY 4.0 / open for research and educational use  
+### Brain MRI Classification Datasets (`data/Data_Clean/`, `7,515` unique images)
 
-| Split | Approximate Count |
-|---|---|
-| Training (Glioma) | ~1,321 |
-| Training (Meningioma) | ~1,339 |
-| Training (No Tumor) | ~1,595 |
-| Training (Pituitary) | ~1,457 |
-| Testing (all classes) | ~394 |
+| Dataset | Source / Author | Classes / Categories |
+|---|---|---|
+| **Brain Tumor MRI Dataset** (Figshare / Cheng et al., 2015; SARTAJ; Br35H) | Masoud Nickparvar (Kaggle), Cheng (2015), Bhuvaji et al. (2020), Hamada (2020) | Glioma, Meningioma, No Tumor, Pituitary |
+| **BRISC 2025** (`brisc2025/classification_task`) | Public Benchmark | Glioma, Meningioma, No Tumor, Pituitary |
+| **Epic and CSCR Hospital Dataset** | Clinical Hospital Scans | Glioma, Meningioma, No Tumor, Pituitary |
+| **Brain Cancer MRI Dataset** | Public Dataset | Glioma, Healthy (No Tumor), Meningioma, Pituitary Macroadenoma |
+| **Brain_Dataset (4-Client Federated Split)** | Public Dataset | Glioma, Meningioma, No Tumor, Pituitary |
+| **Brain_Tumor_MRI_Dataset_Final** | Public Dataset | Glioma, Meningioma, No Tumor, Pituitary |
 
-**Download link:** https://www.kaggle.com/datasets/masoudnickparvar/brain-tumor-mri-dataset
+### NeuroLens MRI Guard Datasets (`data/Data_Guard/`, `12,775` unique images)
 
-The dataset is not included in this repository due to its size.
+| Dataset | Role | Classes / Categories |
+|---|---|---|
+| **Merged Brain MRI (`data/Data_Clean/`)** | Positive Class (`1 = Brain MRI`, `7,276` images) | Glioma, Meningioma, No Tumor, Pituitary |
+| **Intel Image Classification Dataset** | Negative Class (`0 = Not Brain MRI`, `5,500` sampled) | Buildings, Forest, Glacier, Mountain, Sea, Street |
+| **Generalized Medical Image Modality Dataset** | Negative Class (`0 = Not Brain MRI`, `1,500` sampled) | CT, X-ray, Ultrasound (`MRI` folder excluded) |
+
+The datasets are not included in this repository due to their size.
 
 ---
 
@@ -422,15 +423,8 @@ they test the pure Python processing logic using synthetic inputs.
 
 ## Future Improvements
 
-1. Add transfer learning using a pre-trained base (e.g., EfficientNetB0) to improve
-   MRI classification accuracy.
-2. Expand the report parser to support more test types.
-3. Add a Grad-CAM visualisation to show which regions of the MRI influenced the
-   prediction.
-4. Implement confidence calibration to make probability outputs more reliable.
-5. Add multi-language report support.
-6. Improve PDF text extraction to use embedded text layers before falling back to OCR.
-
+1. Add transfer learning using a pre-trained base (e.g., EfficientNetB0) to improve MRI classification accuracy.
+2. Increase MRI dataset size to finetune the cnn models on a larger data
 ---
 
 ## References

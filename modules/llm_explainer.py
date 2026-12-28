@@ -1,11 +1,3 @@
-"""
-NeuroLens AI — LLM Explainer for MRI Results
-============================================
-Provides `explain_mri_result()` which calls the Google Gemini REST API using
-only structured classification output (never raw MRI images), with an 8-second
-timeout, transient retry, rate-limit handling, and an automatic local
-rule-based fallback.
-"""
 
 import json
 import os
@@ -17,7 +9,7 @@ from modules.explanation_engine import (
     AI_DOCTOR_DISCLAIMER,
     _load_env_file,
     explain_mri_prediction,
-    get_gemini_api_key,
+    get_gemini_api_keys,
 )
 
 
@@ -26,10 +18,6 @@ def _local_mri_fallback(
     confidence: float,
     probabilities: dict,
 ) -> str:
-    """
-    Generate a concise, non-diagnostic 3-4 sentence local explanation when
-    no Gemini API key is configured or the API call fails / hits a rate limit.
-    """
     base = explain_mri_prediction(predicted_class, confidence, probabilities)
     sorted_probs = sorted(probabilities.items(), key=lambda x: -x[1])
     runner_up_note = ""
@@ -55,27 +43,6 @@ def explain_mri_result(
     probabilities: dict,
     api_key: Optional[str] = None,
 ) -> dict:
-    """
-    Generate a plain-language, non-diagnostic explanation for an MRI prediction.
-
-    Parameters
-    ----------
-    predicted_class : str
-        Top predicted class label (e.g. 'Meningioma').
-    confidence : float
-        Top confidence in [0.0, 1.0] (or percentage > 1.0, handled gracefully).
-    probabilities : dict
-        Mapping of {class_name: probability}.
-    api_key : str or None
-        Optional Gemini API key. If None, falls back to environment / .env.
-
-    Returns
-    -------
-    dict with keys:
-        text   : str — explanation text (Gemini or local fallback)
-        source : str — 'gemini' or 'local'
-        error  : str | None — friendly error message if Gemini failed/rate-limited
-    """
     conf_pct = round(confidence * 100, 1) if confidence <= 1.0 else round(confidence, 1)
     conf_norm = confidence if confidence <= 1.0 else confidence / 100.0
     probs_pct = {
@@ -84,10 +51,15 @@ def explain_mri_result(
     }
 
     _load_env_file()
-    resolved_key = (api_key or "").strip() or get_gemini_api_key()
+    keys = []
+    if api_key and api_key.strip():
+        keys.append(api_key.strip())
+    for k in get_gemini_api_keys():
+        if k not in keys:
+            keys.append(k)
     model = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite").strip() or "gemini-3.1-flash-lite"
 
-    if not resolved_key:
+    if not keys:
         return {
             "text": _local_mri_fallback(predicted_class, conf_norm, probabilities),
             "source": "local",
@@ -131,10 +103,6 @@ def explain_mri_result(
         "and immediate measures following all safety rules."
     )
 
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model}:generateContent?key={resolved_key}"
-    )
     body = json.dumps(
         {
             "system_instruction": {"parts": [{"text": system_instruction}]},
@@ -144,7 +112,11 @@ def explain_mri_result(
     ).encode("utf-8")
 
     last_error = None
-    for attempt in range(2):
+    for key in keys:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model}:generateContent?key={key}"
+        )
         req = urllib.request.Request(
             url,
             data=body,
@@ -162,17 +134,14 @@ def explain_mri_result(
                     text = f"{text}\n\n{AI_DOCTOR_DISCLAIMER}"
                 return {"text": text, "source": "gemini", "error": None}
             last_error = "The AI analysis engine returned an empty response."
-            break
         except urllib.error.HTTPError as exc:
             if exc.code in (429, 503):
                 last_error = "The AI analysis engine is unavailable right now. Please try again later."
-            else:
-                last_error = f"AI API HTTP error ({exc.code})."
-            break
+                continue
+            last_error = f"AI API HTTP error ({exc.code})."
         except Exception:
             last_error = "The AI analysis engine is unavailable right now. Please try again later."
-            if attempt == 0:
-                continue
+            continue
 
     return {
         "text": _local_mri_fallback(predicted_class, conf_norm, probabilities),

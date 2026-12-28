@@ -1,21 +1,3 @@
-"""
-NeuroLens AI — Reference Range Comparison Engine
-==================================================
-Compares each extracted laboratory value against its reference range
-and returns a classification:
-  - Within Range
-  - Below Range
-  - Above Range
-  - Uncertain
-
-Design principles:
-  - Prefer the reference range printed on the report over our fallback
-    configuration values.
-  - Never silently substitute a fallback range; always flag when we
-    are doing so so the user knows the source of the range.
-  - Never compare values across incompatible units without a validated
-    conversion. If units differ from the fallback range, mark Uncertain.
-"""
 
 import json
 import logging
@@ -44,7 +26,6 @@ STATUS_UNCERTAIN = "Uncertain"
 
 
 def _normalize_unit(unit: Optional[str]) -> str:
-    """Normalize common equivalent unit notations for safe comparison."""
     if not unit:
         return ""
     u = unit.lower().strip()
@@ -55,23 +36,12 @@ def _normalize_unit(unit: Optional[str]) -> str:
 
 
 def _units_compatible(report_unit: Optional[str], config_unit: Optional[str]) -> bool:
-    """
-    Check whether an extracted unit is compatible with a fallback unit.
-    If the report did not extract any unit, we allow fallback comparison
-    with a warning flag; if it did extract a unit, it must match.
-    """
     if not report_unit or not config_unit:
         return True
     return _normalize_unit(report_unit) == _normalize_unit(config_unit)
 
 
 def compare_result(parsed_result: dict) -> dict:
-    """
-    Classify a single parsed laboratory result against its reference range.
-
-    Returns a copy of `parsed_result` with `status`, `range_source`,
-    `effective_low`, and `effective_high`.
-    """
     result = dict(parsed_result)
 
     if result.get("uncertain") or result.get("value") is None:
@@ -154,5 +124,4 @@ def compare_result(parsed_result: dict) -> dict:
 
 
 def compare_all_results(parsed_results: list[dict]) -> list[dict]:
-    """Apply compare_result to every item in a list of parsed results."""
     return [compare_result(r) for r in parsed_results]

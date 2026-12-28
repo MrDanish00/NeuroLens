@@ -1,9 +1,3 @@
-"""
-NeuroLens AI — Unit Tests: MRI Classifier Helpers
-===================================================
-Tests preprocessing and helper functions without requiring a trained model.
-Run with: pytest tests/test_mri_classifier.py -v
-"""
 
 import numpy as np
 import pytest
@@ -62,7 +56,7 @@ class TestPreprocessForInference:
         img = np.random.randint(0, 255, (200, 200, 3), dtype=np.uint8)
         result = preprocess_for_inference(img)
         assert result is not None
-        assert result.ndim == 4  # (1, H, W, C)
+        assert result.ndim == 4                
         assert result.shape[0] == 1
 
     def test_none_input_returns_none(self):
@@ -73,7 +67,7 @@ class TestPreprocessForInference:
         img = np.random.randint(0, 255, (100, 100, 4), dtype=np.uint8)
         result = preprocess_for_inference(img)
         assert result is not None
-        assert result.shape[-1] == 3  # alpha stripped
+        assert result.shape[-1] == 3                  
 
     def test_output_dtype_is_float32(self):
         img = np.random.randint(0, 255, (100, 100, 3), dtype=np.uint8)

@@ -1,6 +1,3 @@
-"""
-Unit tests for modules/llm_explainer.py (fallback path only; no real API key needed).
-"""
 
 import io
 import urllib.error
@@ -20,7 +17,7 @@ SAMPLE_PROBS = {
 class TestLlmExplainerFallback:
     def test_no_api_key_uses_local_fallback(self, monkeypatch):
         monkeypatch.delenv("GEMINI_API_KEY", raising=False)
-        with patch("modules.llm_explainer.get_gemini_api_key", return_value=""):
+        with patch("modules.llm_explainer.get_gemini_api_keys", return_value=[]):
             res = explain_mri_result("Meningioma", 0.598, SAMPLE_PROBS, api_key=None)
 
         assert res["source"] == "local"

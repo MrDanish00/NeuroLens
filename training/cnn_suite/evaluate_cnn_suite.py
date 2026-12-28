@@ -1,14 +1,3 @@
-"""
-NeuroLens AI — Multi-Architecture CNN Evaluation & Comparison Suite
-===================================================================
-Evaluates EfficientNetB0, ResNet50, and DenseNet121 on the Testing split,
-saves per-model JSON metrics and confusion matrices, and compiles a combined
-comparison CSV (`results/testing/cnn_comparison_summary.csv`).
-
-Usage:
-  python training/cnn_suite/evaluate_cnn_suite.py --arch efficientnetb0
-  python training/cnn_suite/evaluate_cnn_suite.py --arch all
-"""
 
 import argparse
 import csv
@@ -37,7 +26,6 @@ SUPPORTED_ARCHS = ("mobilenetv2", "efficientnetb0", "resnet50", "densenet121")
 
 
 def evaluate_architecture(arch: str, dataset_path: str) -> dict:
-    """Evaluate a saved `neurolens_mri_<arch>.keras` model on Testing data."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -123,7 +111,6 @@ def evaluate_architecture(arch: str, dataset_path: str) -> dict:
 
 
 def build_comparison_csv() -> str:
-    """Combine available evaluation_metrics_*.json files into cnn_comparison_summary.csv."""
     candidates = [
         ("MobileNetV2 (Suite)", os.path.join(RESULTS_TESTING_DIR, "evaluation_metrics_mobilenetv2.json")),
         ("MobileNetV2 (Frozen)", os.path.join(RESULTS_TESTING_DIR, "evaluation_metrics.json")),
@@ -175,7 +162,7 @@ def build_comparison_csv() -> str:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="NeuroLens AI — Multi-CNN Evaluation Suite")
+    parser = argparse.ArgumentParser(description="NeuroLens AI - Multi-CNN Evaluation Suite")
     parser.add_argument("--arch", choices=[*SUPPORTED_ARCHS, "all"], required=True)
     parser.add_argument("--dataset_path", default=DATASET_DIR)
     args = parser.parse_args()
