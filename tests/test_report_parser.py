@@ -1,9 +1,3 @@
-"""
-NeuroLens AI — Unit Tests: Report Parser
-==========================================
-Tests the laboratory value extraction logic using synthetic text inputs.
-Run with: pytest tests/test_report_parser.py -v
-"""
 
 import sys
 import os
@@ -30,8 +24,8 @@ class TestFindTestInLine:
         assert find_test_in_line("Creatinine 0.9", ["hemoglobin", "hb"]) is False
 
     def test_partial_word_not_matched(self):
-        # "k" alias should not match "creatinine kinase"
-        # Note: depends on word-boundary implementation — this tests robustness
+                                                        
+                                                                               
         assert find_test_in_line("potassium 4.2 mEq/L", ["potassium", "k"]) is True
 
     def test_empty_line(self):
@@ -49,7 +43,7 @@ class TestParseNumeric:
         assert abs(_parse_numeric("12.5") - 12.5) < 1e-9
 
     def test_comma_thousands_separator(self):
-        # e.g. "7,500" should parse as 7500.0
+                                             
         assert _parse_numeric("7,500") == 7500.0
 
     def test_none_input(self):
@@ -82,20 +76,20 @@ class TestParseLabResults:
         assert isinstance(results, list)
 
     def test_no_duplicate_entries(self):
-        # Hemoglobin mentioned twice — should only appear once
+                                                              
         text = "Hemoglobin 12.5\nHemoglobin 12.5\n"
         results = parse_lab_results(text)
         hb_entries = [r for r in results if r["test_key"] == "hemoglobin"]
         assert len(hb_entries) == 1
 
     def test_uncertain_when_no_value(self):
-        # Test name present but no parsable number on the line
+                                                              
         text = "Hemoglobin: N/A (sample insufficient)\n"
         results = parse_lab_results(text)
         hb = next((r for r in results if r["test_key"] == "hemoglobin"), None)
-        # May or may not find it depending on parsing; if found, value may be uncertain
+                                                                                       
         if hb is not None:
-            # If a numeric is accidentally parsed, that's also acceptable
+                                                                         
             pass
 
 

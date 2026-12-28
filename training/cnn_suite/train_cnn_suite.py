@@ -1,14 +1,3 @@
-"""
-NeuroLens AI — Multi-Architecture CNN Training Suite
-====================================================
-Builds and trains EfficientNetB0, ResNet50, and DenseNet121 on the exact same
-splits, augmentation, and classification head as MobileNetV2, without touching
-the existing MobileNetV2 pipeline or saved models.
-
-Usage:
-  python training/cnn_suite/train_cnn_suite.py --arch efficientnetb0
-  python training/cnn_suite/train_cnn_suite.py --arch all
-"""
 
 import argparse
 import logging
@@ -39,10 +28,6 @@ SUPPORTED_ARCHS = ("mobilenetv2", "efficientnetb0", "resnet50", "densenet121")
 
 
 def build_cnn_architecture(arch: str, input_shape: tuple, num_classes: int):
-    """
-    Build a compiled Keras transfer-learning model for `arch`:
-    'efficientnetb0', 'resnet50', or 'densenet121'.
-    """
     import tensorflow as tf
     from tensorflow import keras
     from tensorflow.keras import layers
@@ -53,14 +38,14 @@ def build_cnn_architecture(arch: str, input_shape: tuple, num_classes: int):
     inputs = keras.Input(shape=input_shape)
 
     if arch_key == "mobilenetv2":
-        # data_preparation.py normalizes pixels to [0, 1]; MobileNetV2 expects [-1, 1]
+                                                                                      
         x = layers.Rescaling(scale=2.0, offset=-1.0)(inputs)
         base_model = keras.applications.MobileNetV2(
             input_shape=input_shape, include_top=False, weights="imagenet"
         )
         model_name = "NeuroLens_MRI_MobileNetV2"
     elif arch_key == "efficientnetb0":
-        # data_preparation.py normalizes pixels to [0, 1]; scale back to [0, 255]
+                                                                                 
         x = layers.Rescaling(scale=255.0)(inputs)
         base_model = keras.applications.EfficientNetB0(
             input_shape=input_shape, include_top=False, weights="imagenet"
@@ -101,7 +86,6 @@ def build_cnn_architecture(arch: str, input_shape: tuple, num_classes: int):
 
 
 def _save_curves(history, curves_path: str, title: str):
-    """Save training/validation accuracy and loss curves."""
     import matplotlib
 
     matplotlib.use("Agg")
@@ -131,7 +115,6 @@ def _save_curves(history, curves_path: str, title: str):
 
 
 def train_architecture(arch: str, dataset_path: str, epochs: int = TRAIN_EPOCHS):
-    """Train a single CNN architecture using streaming tf.data batches (low RAM)."""
     import tensorflow as tf
     from tensorflow.keras import callbacks, layers
 
@@ -139,7 +122,7 @@ def train_architecture(arch: str, dataset_path: str, epochs: int = TRAIN_EPOCHS)
     if not os.path.isdir(train_dir):
         train_dir = dataset_path
 
-    # Stream images from disk in batches instead of loading all arrays into RAM
+                                                                               
     train_raw = tf.keras.utils.image_dataset_from_directory(
         train_dir,
         labels="inferred",
@@ -195,7 +178,7 @@ def train_architecture(arch: str, dataset_path: str, epochs: int = TRAIN_EPOCHS)
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="NeuroLens AI — Multi-CNN Training Suite")
+    parser = argparse.ArgumentParser(description="NeuroLens AI - Multi-CNN Training Suite")
     parser.add_argument(
         "--arch",
         choices=[*SUPPORTED_ARCHS, "all"],

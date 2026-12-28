@@ -1,8 +1,3 @@
-"""
-NeuroLens AI — Brain MRI Classifier Page
-========================================
-Handles MRI image upload, preprocessing, CNN inference, and explanation.
-"""
 
 import os
 import sys
@@ -11,17 +6,19 @@ import streamlit as st
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from config.settings import MRI_ALLOWED_EXTENSIONS, MRI_CLASSES
+from config.settings import MRI_ALLOWED_EXTENSIONS, MRI_CLASSES, PROJECT_ROOT
 from modules.explanation_engine import explain_mri_prediction, get_gemini_api_key
 from modules.gradcam import make_gradcam, overlay_heatmap, render_heatmap_rgb
 from modules.image_preprocessing import load_image_from_bytes, preprocess_for_inference
 from modules.llm_explainer import explain_mri_result
 from modules.mri_classifier import _load_model, classify_mri_image, is_model_available
+from modules.mri_guard import validate_mri_image
+from modules.ensemble_classifier import _load_stacking_meta
 from modules.pdf_report import generate_mri_pdf_report
 from modules.ui_theme import apply_theme, render_sidebar
 
 st.set_page_config(
-    page_title="MRI Classifier - NeuroLens AI",
+    page_title="MRI Classifier - NeuroLens",
     layout="wide",
 )
 
@@ -30,7 +27,6 @@ render_sidebar("Module A: Brain MRI Classification")
 
 
 def _resolve_gemini_key() -> str:
-    """Read Gemini key from st.secrets, .env/env var, or optional sidebar input."""
     try:
         secret_key = st.secrets.get("GEMINI_API_KEY", "")
         if secret_key and str(secret_key).strip():
@@ -77,11 +73,29 @@ if not is_model_available():
 
 @st.cache_resource
 def get_cached_mri_model():
-    """Cache the loaded Keras model in Streamlit resources for inference & Grad-CAM."""
     return _load_model()
 
 
-# Keep uploaded scans and their prediction results in session state
+SUITE_ARCHS = [
+    ("ResNet50", "resnet50"),
+    ("DenseNet121", "densenet121"),
+    ("MobileNetV2", "mobilenetv2"),
+    ("EfficientNetB0", "efficientnetb0"),
+]
+
+
+@st.cache_resource
+def get_cached_suite_models() -> dict:
+    from tensorflow import keras
+
+    loaded = {}
+    for display_name, arch_key in SUITE_ARCHS:
+        path = os.path.join(PROJECT_ROOT, "models", f"neurolens_mri_{arch_key}.keras")
+        if os.path.isfile(path):
+            loaded[display_name] = keras.models.load_model(path)
+    return loaded
+
+
 if "mri_scans" not in st.session_state:
     st.session_state.mri_scans = {}
 if "active_scan_key" not in st.session_state:
@@ -93,7 +107,7 @@ uploaded_files = st.file_uploader(
     accept_multiple_files=True,
 )
 
-# Sync session_state.mri_scans with the current uploader list
+                                                             
 current_keys = []
 for f in uploaded_files or []:
     key = f"{f.name}_{f.size}"
@@ -110,7 +124,7 @@ for f in uploaded_files or []:
         }
         st.session_state.active_scan_key = key
 
-# Remove scans that were closed via the 'x' button in the uploader
+                                                                  
 for key in list(st.session_state.mri_scans.keys()):
     if key not in current_keys:
         del st.session_state.mri_scans[key]
@@ -119,7 +133,7 @@ if st.session_state.active_scan_key not in st.session_state.mri_scans:
     st.session_state.active_scan_key = current_keys[0] if current_keys else None
 
 if st.session_state.mri_scans:
-    # Let the user switch between any uploaded scans
+                                                    
     if len(st.session_state.mri_scans) > 1:
         st.markdown("**Uploaded Scans** - click a scan to view or classify it:")
         tab_cols = st.columns(len(st.session_state.mri_scans))
@@ -146,24 +160,96 @@ if st.session_state.mri_scans:
         st.image(file_bytes, caption=active_scan["name"], width="stretch")
         run_clicked = st.button("Classify Scan", key=f"classify_btn_{active_key}", width="stretch")
         if run_clicked:
-            with st.spinner("Preprocessing and running inference..."):
-                active_scan["result"] = classify_mri_image(file_bytes)
+            with st.spinner("Validating MRI scan and running inference..."):
                 active_scan["heatmaps"] = {}
                 active_scan["ai_analysis"] = None
-                try:
-                    orig_rgb = load_image_from_bytes(file_bytes)
-                    preprocessed = preprocess_for_inference(orig_rgb) if orig_rgb is not None else None
-                    active_scan["orig_rgb"] = orig_rgb
-                    active_scan["preprocessed"] = preprocessed
-                    res = active_scan["result"]
-                    if res and res.get("success") and preprocessed is not None:
-                        pred_idx = MRI_CLASSES.index(res["label"])
-                        model = get_cached_mri_model()
-                        heatmap, _ = make_gradcam(model, preprocessed, class_index=pred_idx)
-                        if heatmap is not None:
-                            active_scan["heatmaps"][pred_idx] = heatmap
-                except Exception:
-                    pass
+                active_scan["suite_results"] = {}
+                guard_res = validate_mri_image(file_bytes)
+                active_scan["guard_result"] = guard_res
+                if guard_res["status"] == "rejected":
+                    active_scan["result"] = {
+                        "success": False,
+                        "error": (
+                            f"MRI Guard rejected this upload (MRI probability: {guard_res['probability'] * 100:.1f}%). "
+                            "Please upload a valid brain MRI scan."
+                        ),
+                    }
+                elif guard_res["status"] == "uncertain":
+                    active_scan["result"] = {
+                        "success": False,
+                        "error": (
+                            f"MRI Guard is uncertain about this image (MRI probability: {guard_res['probability'] * 100:.1f}%). "
+                            "Please upload a clearer brain MRI scan."
+                        ),
+                    }
+                else:
+                    try:
+                        orig_rgb = load_image_from_bytes(file_bytes)
+                        preprocessed = preprocess_for_inference(orig_rgb) if orig_rgb is not None else None
+                        active_scan["orig_rgb"] = orig_rgb
+                        active_scan["preprocessed"] = preprocessed
+
+                        suite_models = get_cached_suite_models()
+                        suite_preds = {}
+                        prob_blocks = []
+                        if preprocessed is not None and suite_models:
+                            import numpy as np
+                            for m_name, m_obj in suite_models.items():
+                                p = m_obj.predict(preprocessed, verbose=0)[0]
+                                prob_blocks.append(p)
+                                top_i = int(np.argmax(p))
+                                suite_preds[m_name] = {
+                                    "label": MRI_CLASSES[top_i],
+                                    "confidence": float(p[top_i]),
+                                    "all_probs": {cls: float(p[i]) for i, cls in enumerate(MRI_CLASSES)},
+                                }
+
+                                                            
+                            if len(prob_blocks) == 4:
+                                w = np.array([0.8749, 0.8337, 0.8230, 0.8097], dtype=np.float32)
+                                w /= w.sum()
+                                sv_probs = np.tensordot(w, np.stack(prob_blocks, axis=0), axes=(0, 0))
+                                sv_top = int(np.argmax(sv_probs))
+                                suite_preds["Soft Voting (Weighted)"] = {
+                                    "label": MRI_CLASSES[sv_top],
+                                    "confidence": float(sv_probs[sv_top]),
+                                    "all_probs": {cls: float(sv_probs[i]) for i, cls in enumerate(MRI_CLASSES)},
+                                }
+
+                                                                                      
+                            meta = _load_stacking_meta()
+                            if meta is not None and len(prob_blocks) == 4:
+                                X_meta = np.hstack([p[None, :] for p in prob_blocks])
+                                st_probs = meta.predict_proba(X_meta)[0]
+                                st_top = int(np.argmax(st_probs))
+                                active_scan["result"] = {
+                                    "success": True,
+                                    "label": MRI_CLASSES[st_top],
+                                    "confidence": float(st_probs[st_top]),
+                                    "all_probs": {cls: float(st_probs[i]) for i, cls in enumerate(MRI_CLASSES)},
+                                    "model_used": "Stacking Ensemble (LogReg)",
+                                    "model_reason": (
+                                        "Combines ResNet50, DenseNet121, MobileNetV2, and EfficientNetB0 via a "
+                                        "LogisticRegression meta-learner trained on unseen validation probabilities "
+                                        "(highest test accuracy: 88.42%)."
+                                    ),
+                                }
+                            else:
+                                active_scan["result"] = classify_mri_image(file_bytes)
+                        else:
+                            active_scan["result"] = classify_mri_image(file_bytes)
+
+                        active_scan["suite_results"] = suite_preds
+                        res = active_scan["result"]
+                        if res and res.get("success") and preprocessed is not None:
+                            pred_idx = MRI_CLASSES.index(res["label"])
+                            first_model = next(iter(suite_models.values()), None) or get_cached_mri_model()
+                            first_name = next(iter(suite_models.keys()), "Default")
+                            heatmap, _ = make_gradcam(first_model, preprocessed, class_index=pred_idx)
+                            if heatmap is not None:
+                                active_scan["heatmaps"][(first_name, pred_idx)] = heatmap
+                    except Exception as exc:
+                        active_scan["result"] = {"success": False, "error": f"Inference failed: {exc}"}
 
     result = active_scan["result"]
     show_full_analysis = False
@@ -181,7 +267,7 @@ if st.session_state.mri_scans:
         elif not result["success"]:
             st.error(result["error"])
         elif result["confidence"] < 0.50:
-            st.warning("⚠️ This image doesn't appear to be a brain MRI scan. Please upload a valid MRI image.")
+            st.warning(" This image doesn't appear to be a brain MRI scan. Please upload a valid MRI image.")
         else:
             show_full_analysis = True
             label = result["label"]
@@ -196,17 +282,31 @@ if st.session_state.mri_scans:
             }
             accent = accent_map.get(label, "#3B82F6")
 
+            model_used = result.get("model_used", "Fine-Tuned MobileNetV2")
+            model_reason = result.get(
+                "model_reason",
+                "Single fine-tuned MobileNetV2 model (fallback when stacking ensemble is unavailable).",
+            )
+            guard_res = active_scan.get("guard_result")
+            if guard_res and guard_res.get("model_available") and guard_res.get("probability") is not None:
+                st.success(
+                    f"MRI Guard: Valid Brain MRI ({guard_res['probability'] * 100:.1f}% MRI confidence, "
+                    f"threshold {guard_res['threshold']:.2f})"
+                )
             st.markdown(
                 f"""
                 <div class='nl-panel' style='border-top: 3px solid {accent}; margin-bottom: 14px;'>
                     <div style='font-size:0.78rem; opacity:0.75; text-transform:uppercase; letter-spacing:0.04em;'>
-                        Predicted Category
+                        Predicted Category ({model_used})
                     </div>
                     <div style='font-size:1.65rem; font-weight:700; color:{accent}; margin:6px 0;'>
                         {label}
                     </div>
-                    <div style='font-size:0.95rem;'>
+                    <div style='font-size:0.95rem; margin-bottom:6px;'>
                         Confidence score: <strong>{confidence * 100:.1f}%</strong>
+                    </div>
+                    <div style='font-size:0.80rem; opacity:0.82; line-height:1.4;'>
+                        <strong>Why this model:</strong> {model_reason}
                     </div>
                 </div>
                 """,
@@ -240,9 +340,29 @@ if st.session_state.mri_scans:
             )
 
     if show_full_analysis:
+        suite_results = active_scan.get("suite_results") or {}
+        if suite_results:
+            st.markdown("<h3>Individual CNN &amp; Soft-Voting Predictions</h3>", unsafe_allow_html=True)
+            s_cols = st.columns(len(suite_results), gap="medium")
+            for idx, (m_name, m_res) in enumerate(suite_results.items()):
+                m_lbl = m_res["label"]
+                m_conf = m_res["confidence"] * 100
+                m_acc = accent_map.get(m_lbl, "#3B82F6")
+                with s_cols[idx]:
+                    st.markdown(
+                        f"""
+                        <div class='nl-panel' style='border-top: 3px solid {m_acc}; padding:12px 14px;'>
+                            <div style='font-size:0.78rem; opacity:0.75; font-weight:600;'>{m_name}</div>
+                            <div style='font-size:1.15rem; font-weight:700; color:{m_acc}; margin:4px 0;'>{m_lbl}</div>
+                            <div style='font-size:0.85rem;'>Confidence: <strong>{m_conf:.1f}%</strong></div>
+                        </div>
+                        """,
+                        unsafe_allow_html=True,
+                    )
+
         explanation = explain_mri_prediction(label, confidence, all_probs)
-        label_exp_clean = explanation["label_explanation"].replace("—", "-").replace("–", "-")
-        conf_note_clean = explanation["confidence_note"].replace("—", "-").replace("–", "-")
+        label_exp_clean = explanation["label_explanation"].replace("-", "-").replace("-", "-")
+        conf_note_clean = explanation["confidence_note"].replace("-", "-").replace("-", "-")
         st.markdown(
             f"<div class='nl-panel' style='margin-top:16px;'>"
             f"<h3 style='margin-top:0;'>Interpretation Notes</h3>"
@@ -256,11 +376,20 @@ if st.session_state.mri_scans:
             unsafe_allow_html=True,
         )
 
-        # Model Attention Explainability Section
+                                                
         pred_overlay_for_pdf = None
         try:
             with st.expander("Where did the model look?", expanded=True):
-                ctrl_col1, ctrl_col2 = st.columns(2, gap="medium")
+                suite_models = get_cached_suite_models()
+                model_options = list(suite_models.keys()) if suite_models else ["Default"]
+                ctrl_col0, ctrl_col1, ctrl_col2 = st.columns(3, gap="medium")
+                with ctrl_col0:
+                    selected_model_name = st.selectbox(
+                        "Model:",
+                        options=model_options,
+                        index=0,
+                        key=f"gradcam_model_{active_key}",
+                    )
                 with ctrl_col1:
                     selected_class = st.selectbox(
                         "Explain class:",
@@ -285,20 +414,24 @@ if st.session_state.mri_scans:
                     active_scan["preprocessed"] = preprocess_for_inference(active_scan["orig_rgb"])
 
                 heatmaps = active_scan.setdefault("heatmaps", {})
-                if selected_idx not in heatmaps and active_scan.get("preprocessed") is not None:
-                    model = get_cached_mri_model()
-                    hmap, _ = make_gradcam(model, active_scan["preprocessed"], class_index=selected_idx)
+                cache_key = (selected_model_name, selected_idx)
+                if cache_key not in heatmaps and active_scan.get("preprocessed") is not None:
+                    target_model = suite_models.get(selected_model_name) or get_cached_mri_model()
+                    hmap, _ = make_gradcam(target_model, active_scan["preprocessed"], class_index=selected_idx)
                     if hmap is not None:
-                        heatmaps[selected_idx] = hmap
+                        heatmaps[cache_key] = hmap
 
-                heatmap = heatmaps.get(selected_idx)
+                heatmap = heatmaps.get(cache_key)
                 orig_rgb = active_scan.get("orig_rgb")
 
                 if heatmap is not None and orig_rgb is not None:
                     overlay_img = overlay_heatmap(orig_rgb, heatmap, alpha=alpha)
                     pred_idx = MRI_CLASSES.index(label)
-                    if pred_idx in heatmaps:
-                        pred_overlay_for_pdf = overlay_heatmap(orig_rgb, heatmaps[pred_idx], alpha=alpha)
+                    pred_cache_key = (selected_model_name, pred_idx)
+                    if pred_cache_key in heatmaps:
+                        pred_overlay_for_pdf = overlay_heatmap(orig_rgb, heatmaps[pred_cache_key], alpha=alpha)
+                    else:
+                        pred_overlay_for_pdf = overlay_img
                     h, w = orig_rgb.shape[:2]
                     heatmap_only = render_heatmap_rgb(heatmap, (w, h))
 
@@ -348,7 +481,7 @@ if st.session_state.mri_scans:
         except Exception:
             st.caption("Attention heatmap is unavailable for this scan.")
 
-        # AI Explanation Section (uses AI engine with automatic local fallback)
+                                                                               
         ai_text_for_pdf = None
         with st.expander("AI Explanation", expanded=True):
             if active_scan.get("ai_analysis") is None:
@@ -360,12 +493,12 @@ if st.session_state.mri_scans:
                         api_key=resolved_api_key or None,
                     )
             ai_res = active_scan["ai_analysis"]
-            ai_text_for_pdf = (ai_res.get("text", "") or "").replace("—", "-").replace("–", "-")
+            ai_text_for_pdf = (ai_res.get("text", "") or "").replace("-", "-").replace("-", "-")
             if ai_res.get("error"):
                 st.warning(ai_res["error"])
             st.markdown(ai_text_for_pdf)
 
-        # Download Full Result as PDF
+                                     
         try:
             pdf_bytes = generate_mri_pdf_report(
                 scan_name=active_scan["name"],
@@ -393,7 +526,7 @@ if st.session_state.mri_scans:
             f"""
             <div class='nl-notice' style='margin-top:16px; padding:16px 20px; border-radius:10px; border-left:4px solid #F59E0B;'>
                 <div style='font-size:0.95rem; font-weight:700; margin-bottom:6px; letter-spacing:0.01em;'>
-                    ⚠️ Educational &amp; Clinical Disclaimer
+                     Educational &amp; Clinical Disclaimer
                 </div>
                 <div style='font-size:0.88rem; line-height:1.55; opacity:0.92;'>
                     {explanation['disclaimer'].replace('IMPORTANT DISCLAIMER: ', '')}

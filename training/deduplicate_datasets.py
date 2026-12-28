@@ -1,16 +1,3 @@
-"""
-NeuroLens AI — Multi-Source Dataset Deduplication & Merging
-===========================================================
-Audits, deduplicates (exact MD5 + perceptual dHash), and merges multiple
-brain MRI classification datasets into `Data_Clean/` without modifying
-the original source folders.
-
-Generates:
-  - `results/data_preprocessing/image_hash_registry.csv` (evaluator-ready)
-  - `results/data_preprocessing/deduplication_summary.json`
-  - `Data_Clean/Training/{glioma,meningioma,notumor,pituitary}`
-  - `Data_Clean/Testing/{glioma,meningioma,notumor,pituitary}`
-"""
 
 import argparse
 import csv
@@ -90,7 +77,6 @@ DATASET_SPECS = [
 
 
 def compute_dhash(img_rgb: np.ndarray) -> int:
-    """Compute a 64-bit Difference Hash (dHash) on a 9x8 grayscale thumbnail."""
     gray = cv2.cvtColor(img_rgb, cv2.COLOR_RGB2GRAY)
     resized = cv2.resize(gray, (9, 8), interpolation=cv2.INTER_AREA)
     diff = resized[:, 1:] > resized[:, :-1]
@@ -101,12 +87,10 @@ def compute_dhash(img_rgb: np.ndarray) -> int:
 
 
 def hamming_distance(h1: int, h2: int) -> int:
-    """Return the number of differing bits between two 64-bit integers."""
     return (h1 ^ h2).bit_count()
 
 
 def collect_source_images() -> list[dict]:
-    """Collect all classification images across the 4 source datasets."""
     items = []
     for source_name, base_dir, train_sub, test_sub in DATASET_SPECS:
         if not os.path.isdir(base_dir):
@@ -142,7 +126,6 @@ def collect_source_images() -> list[dict]:
 
 
 def run_deduplication(threshold: int = 4, dry_run: bool = False) -> dict:
-    """Run two-stage deduplication (MD5 + dHash) and write CSV, JSON, and Data_Clean/."""
     out_dir = os.path.join(PROJECT_ROOT, "results", "data_preprocessing")
     os.makedirs(out_dir, exist_ok=True)
     csv_path = os.path.join(out_dir, "image_hash_registry.csv")
@@ -155,16 +138,14 @@ def run_deduplication(threshold: int = 4, dry_run: bool = False) -> dict:
                 os.makedirs(os.path.join(clean_root, split, cls), exist_ok=True)
 
     all_items = collect_source_images()
-    # Process Training first so Testing can be checked for cross-split leakage
+                                                                              
     train_items = [x for x in all_items if x["split"] == "Training"]
     test_items = [x for x in all_items if x["split"] == "Testing"]
     ordered_items = train_items + test_items
 
-    seen_md5: dict[str, tuple[str, str]] = {}  # md5 -> (image_id, split)
-    # Bucket dHashes by 16-bit prefix (4 bands of 16 bits) for fast near-duplicate lookup
-    # With threshold <= 4, at least one 16-bit band must match? No, 4 bits can spread across 4 bands,
-    # so we use 5 bands of 12-13 bits, or simply scan per-class/all kept hashes.
-    # For ~30k images, scanning a numpy uint64 array or 8-bit/16-bit prefix buckets is <0.5s total!
+    seen_md5: dict[str, tuple[str, str]] = {}                            
+                                                                                         
+                                                                                                     
     kept_dhashes: list[int] = []
     kept_ids: list[str] = []
     kept_splits: list[str] = []
@@ -260,7 +241,7 @@ def run_deduplication(threshold: int = 4, dry_run: bool = False) -> dict:
                 else:
                     status = "removed_exact_duplicate"
             else:
-                # Check perceptual near-duplicates against kept hashes
+                                                                      
                 best_dist = threshold + 1
                 best_idx = -1
                 for k_i, k_hash in enumerate(kept_dhashes):
@@ -337,7 +318,7 @@ def run_deduplication(threshold: int = 4, dry_run: bool = False) -> dict:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="NeuroLens AI — Dataset Deduplication")
+    parser = argparse.ArgumentParser(description="NeuroLens AI - Dataset Deduplication")
     parser.add_argument("--threshold", type=int, default=4, help="Max dHash Hamming distance (default: 4)")
     parser.add_argument("--dry-run", action="store_true", help="Audit without copying files to Data_Clean/")
     args = parser.parse_args()

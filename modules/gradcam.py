@@ -1,23 +1,3 @@
-"""
-NeuroLens AI — Grad-CAM Explainability Module
-==============================================
-Generates Gradient-weighted Class Activation Mapping (Grad-CAM) heatmaps
-for the MRI classification CNN so users can inspect which image regions
-most influenced a prediction.
-
-Method Summary (Selvaraju et al., 2017 — see REFERENCES.md):
-  1. Locate the convolutional backbone (MobileNetV2) inside the saved model
-     and extract its final spatial feature map (`out_relu`, 7x7x1280).
-  2. Run a manual forward pass inside `tf.GradientTape`: apply any layers
-     preceding the backbone (e.g. `Rescaling`), pass through the feature
-     extractor, watch the feature map, and then pass through the remaining
-     head layers (`GlobalAveragePooling2D`, `Dropout`, `Dense`) with
-     `training=False`.
-  3. Compute gradients of the target class score with respect to the feature
-     map, global-average-pool the gradients across spatial dimensions to
-     obtain channel importance weights, take a weighted sum of feature maps,
-     apply ReLU, and normalize to [0, 1].
-"""
 
 import logging
 from typing import Optional
@@ -28,16 +8,24 @@ import numpy as np
 logger = logging.getLogger(__name__)
 
 
-def _find_mobilenet_backbone(model):
-    """Return the nested MobileNetV2 layer if present, else None."""
+BACKBONE_TARGET_LAYERS = {
+    "mobilenetv2": "out_relu",
+    "efficientnetb0": "top_activation",
+    "resnet50": "conv5_block3_out",
+    "densenet121": "relu",
+}
+
+
+def _find_nested_backbone(model):
     for layer in model.layers:
-        if layer.name.lower().startswith("mobilenetv2"):
-            return layer
-    return None
+        lname = layer.name.lower()
+        for prefix, target_name in BACKBONE_TARGET_LAYERS.items():
+            if lname.startswith(prefix):
+                return layer, target_name
+    return None, None
 
 
 def _find_last_conv_layer(model):
-    """Fallback: return the last 4D convolutional/activation layer in a flat model."""
     for layer in reversed(model.layers):
         output_shape = getattr(layer, "output_shape", None)
         if output_shape is None and hasattr(layer, "output"):
@@ -56,24 +44,6 @@ def make_gradcam(
     img_array: np.ndarray,
     class_index: Optional[int] = None,
 ) -> tuple[Optional[np.ndarray], Optional[int]]:
-    """
-    Compute a 2D Grad-CAM heatmap in [0, 1] for `img_array` (shape: (1, H, W, C)).
-
-    Parameters
-    ----------
-    model : keras.Model
-        Loaded Keras classification model.
-    img_array : np.ndarray
-        Preprocessed input image batch of shape (1, H, W, C).
-    class_index : int or None
-        Target class index to explain. If None, uses the predicted argmax class.
-
-    Returns
-    -------
-    (heatmap, used_class_index)
-        heatmap : 2D float32 array with values in [0.0, 1.0], or None on failure.
-        used_class_index : int class index used, or None on failure.
-    """
     try:
         import tensorflow as tf
         from tensorflow import keras
@@ -83,11 +53,11 @@ def make_gradcam(
 
         img_tensor = tf.convert_to_tensor(img_array, dtype=tf.float32)
 
-        backbone = _find_mobilenet_backbone(model)
+        backbone, target_layer_name = _find_nested_backbone(model)
 
         if backbone is not None:
-            # Build a sub-model from the MobileNetV2 input to its final conv output.
-            target_layer = backbone.get_layer("out_relu")
+                                                                                        
+            target_layer = backbone.get_layer(target_layer_name)
             feature_extractor = keras.Model(
                 inputs=backbone.input,
                 outputs=target_layer.output,
@@ -118,7 +88,7 @@ def make_gradcam(
 
                 class_score = preds[:, used_idx]
         else:
-            # Fallback for non-nested / synthetic models (e.g. unit tests)
+                                                                          
             last_conv = _find_last_conv_layer(model)
             if last_conv is None:
                 logger.warning("Grad-CAM: could not find a convolutional layer.")
@@ -154,14 +124,14 @@ def make_gradcam(
             logger.warning("Grad-CAM: gradients were None.")
             return None, None
 
-        # Global-average-pool gradients over batch, height, width -> (channels,)
+                                                                                
         pooled_grads = tf.reduce_mean(grads, axis=(0, 1, 2))
 
-        # Weight feature maps by channel importance and sum across channels
-        conv_map = conv_outputs[0]  # (h, w, channels)
+                                                                           
+        conv_map = conv_outputs[0]                    
         heatmap = tf.reduce_sum(conv_map * pooled_grads, axis=-1)
 
-        # ReLU and normalize to [0, 1]
+                                      
         heatmap = tf.maximum(heatmap, 0.0)
         max_val = tf.reduce_max(heatmap)
         if max_val > 0:
@@ -181,10 +151,6 @@ def render_heatmap_rgb(
     target_size: tuple[int, int],
     colormap: int = cv2.COLORMAP_JET,
 ) -> Optional[np.ndarray]:
-    """
-    Resize a 2D [0, 1] heatmap to `target_size` (width, height) and apply an
-    OpenCV colormap, returning a uint8 RGB image.
-    """
     try:
         if heatmap is None:
             return None
@@ -209,25 +175,6 @@ def overlay_heatmap(
     alpha: float = 0.4,
     colormap: int = cv2.COLORMAP_JET,
 ) -> Optional[np.ndarray]:
-    """
-    Blend a 2D [0, 1] Grad-CAM heatmap onto `original_image`.
-
-    Parameters
-    ----------
-    original_image : np.ndarray
-        Original RGB (or RGBA / grayscale) image.
-    heatmap : np.ndarray
-        2D heatmap with values in [0, 1].
-    alpha : float
-        Opacity of the heatmap overlay (0.0 to 1.0).
-    colormap : int
-        OpenCV colormap constant (default cv2.COLORMAP_JET).
-
-    Returns
-    -------
-    np.ndarray (uint8 RGB) with the same height and width as `original_image`,
-    or None on failure.
-    """
     try:
         if original_image is None or heatmap is None:
             return None

@@ -1,9 +1,3 @@
-"""
-NeuroLens AI — Medical Report Explainer Page
-=============================================
-Handles report upload (image or PDF), OCR text extraction, lab value
-parsing, reference-range comparison, and plain-language explanations.
-"""
 
 import os
 import sys
@@ -27,7 +21,7 @@ from modules.report_parser import parse_lab_results
 from modules.ui_theme import apply_theme, render_sidebar
 
 st.set_page_config(
-    page_title="Report Explainer — NeuroLens AI",
+    page_title="Report Explainer - NeuroLens",
     layout="wide",
 )
 
@@ -80,7 +74,7 @@ if st.session_state.report_bytes is not None:
         st.info("Using synthetic test report (`assets/sample_lab_report.png`). Not real patient data.")
 
     if file_ext in ("jpg", "jpeg", "png"):
-        with st.expander(f"Document Preview — {file_name}", expanded=False):
+        with st.expander(f"Document Preview - {file_name}", expanded=False):
             st.image(file_bytes, use_container_width=True)
 
     if st.button("Extract and Analyse Report", key="ocr_btn"):
@@ -126,11 +120,11 @@ if st.session_state.report_bytes is not None:
 
         rows = []
         for r in compared_results:
-            value_str = str(r["value"]) if r["value"] is not None else "—"
-            unit_str = r["unit"] or "—"
+            value_str = str(r["value"]) if r["value"] is not None else "-"
+            unit_str = r["unit"] or "-"
             low = r.get("effective_low")
             high = r.get("effective_high")
-            range_str = f"{low} – {high}" if low is not None and high is not None else "—"
+            range_str = f"{low} - {high}" if low is not None and high is not None else "-"
             if r.get("range_source") == "config_fallback":
                 range_str += " *"
             rows.append(
@@ -154,7 +148,7 @@ if st.session_state.report_bytes is not None:
             }
             return colours.get(val, "")
 
-        # pandas >= 2.1 uses Styler.map; older versions use Styler.applymap
+                                                                           
         if hasattr(df.style, "map"):
             styled = df.style.map(_colour_status, subset=["Status"])
         else:

@@ -1,0 +1,5 @@
+{
+  "accept_threshold": 0.3,
+  "uncertain_low": 0.2,
+  "model_path": "models/mri_guard_mobilenetv2.keras"
+}

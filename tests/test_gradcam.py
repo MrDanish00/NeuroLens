@@ -1,7 +1,3 @@
-"""
-Unit tests for modules/gradcam.py using a tiny synthetic Keras model.
-Does not require the trained .keras file on disk.
-"""
 
 import numpy as np
 import pytest
@@ -10,14 +6,13 @@ from modules.gradcam import make_gradcam, overlay_heatmap
 
 
 def _build_tiny_model(num_classes: int = 4):
-    """Build a minimal CNN with a nested conv sub-model for testing Grad-CAM."""
     import tensorflow as tf
     from tensorflow import keras
     from tensorflow.keras import layers
 
     tf.random.set_seed(42)
 
-    # Nested backbone ending with an 'out_relu' layer (mirrors MobileNetV2 structure)
+                                                                                     
     bb_in = keras.Input(shape=(32, 32, 3))
     x = layers.Conv2D(8, (3, 3), padding="same")(bb_in)
     x = layers.ReLU(name="out_relu")(x)

@@ -1,9 +1,3 @@
-"""
-NeuroLens AI — Model Information & About Page
-=============================================
-Presents dataset details, CNN architecture, evaluation metrics,
-and project attribution in a tabbed layout.
-"""
 
 import os
 import sys
@@ -23,7 +17,7 @@ from modules.mri_classifier import load_evaluation_metrics
 from modules.ui_theme import apply_theme, render_sidebar
 
 st.set_page_config(
-    page_title="About — NeuroLens AI",
+    page_title="About - NeuroLens",
     layout="wide",
 )
 
@@ -59,9 +53,9 @@ with tab_overview:
         The CNN is trained on the publicly available **Brain Tumor MRI Dataset**
         (compiled by Masoud Nickparvar), combining images from three sources:
 
-        - **Figshare** (Cheng et al., 2015) — Glioma, Meningioma, Pituitary
-        - **SARTAJ Dataset** — Supplementary multi-class MRI scans
-        - **Br35H Dataset** — Additional No Tumor MRI scans
+        - **Figshare** (Cheng et al., 2015) - Glioma, Meningioma, Pituitary
+        - **SARTAJ Dataset** - Supplementary multi-class MRI scans
+        - **Br35H Dataset** - Additional No Tumor MRI scans
 
         Approximate size: **7,023+ images** across **4 classes** (Glioma, Meningioma,
         No Tumor, Pituitary), resized to **{MRI_IMAGE_SIZE[0]} x {MRI_IMAGE_SIZE[1]}** RGB during preprocessing.
@@ -86,7 +80,7 @@ with tab_arch:
     for layer_name, note in layers_info:
         st.markdown(
             f"<div class='nl-layer-row'>{layer_name} "
-            f"<span class='nl-layer-note'>— {note}</span></div>",
+            f"<span class='nl-layer-note'>- {note}</span></div>",
             unsafe_allow_html=True,
         )
 

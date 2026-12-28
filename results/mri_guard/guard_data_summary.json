@@ -1,0 +1,19 @@
+{
+  "total_valid_images": 12775,
+  "removed_corrupted": 0,
+  "removed_duplicates": 240,
+  "split_counts": {
+    "Training": {
+      "brain_mri": 5093,
+      "not_brain_mri": 3849
+    },
+    "Validation": {
+      "brain_mri": 1091,
+      "not_brain_mri": 825
+    },
+    "Testing": {
+      "brain_mri": 1092,
+      "not_brain_mri": 825
+    }
+  }
+}

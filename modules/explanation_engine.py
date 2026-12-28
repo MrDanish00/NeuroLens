@@ -1,15 +1,3 @@
-"""
-NeuroLens AI — Plain-Language Explanation Engine
-==================================================
-Converts a list of classified laboratory results into human-readable
-explanations suitable for a non-medical audience.
-
-Important constraints:
-  - Explanations are educational only.
-  - We do not diagnose, recommend medications, or predict conditions.
-  - We clearly communicate the source of reference ranges used.
-  - Uncertain values are honestly reported as uncertain.
-"""
 
 import json
 import os
@@ -24,19 +12,18 @@ from modules.reference_comparison import (
     STATUS_WITHIN,
 )
 
-# Plain-language descriptions for each MRI class.
-# Written to be informative without being alarmist.
+                                                 
 MRI_CLASS_EXPLANATIONS = {
     "Glioma": (
         "The model predicts that this MRI image may show characteristics "
-        "associated with a glioma — a type of tumor that originates in the "
+        "associated with a glioma - a type of tumor that originates in the "
         "glial cells of the brain.  Gliomas vary widely in severity.  "
         "This is a model prediction only and must not be treated as a "
         "medical diagnosis."
     ),
     "Meningioma": (
         "The model predicts that this MRI image may show characteristics "
-        "associated with a meningioma — a tumor that grows from the membranes "
+        "associated with a meningioma - a tumor that grows from the membranes "
         "surrounding the brain and spinal cord.  Meningiomas are often slow-growing "
         "and are frequently benign, but only a qualified radiologist can interpret "
         "an MRI correctly.  This is an educational demonstration, not a diagnosis."
@@ -49,7 +36,7 @@ MRI_CLASS_EXPLANATIONS = {
     ),
     "Pituitary": (
         "The model predicts that this MRI image may show characteristics "
-        "associated with a pituitary tumor — a growth on the pituitary gland at "
+        "associated with a pituitary tumor - a growth on the pituitary gland at "
         "the base of the brain.  Most pituitary tumors are benign and slow-growing.  "
         "This is a model prediction and must be evaluated by a qualified medical "
         "professional before drawing any conclusions."
@@ -58,29 +45,13 @@ MRI_CLASS_EXPLANATIONS = {
 
 
 def explain_mri_prediction(label: str, confidence: float, all_probs: dict) -> dict:
-    """
-    Generate an explanation for an MRI classification result.
-
-    Parameters
-    ----------
-    label      : predicted class label (e.g. 'Glioma')
-    confidence : probability for the predicted class (0.0 – 1.0)
-    all_probs  : dict of {class_name: probability} for all classes
-
-    Returns
-    -------
-    dict:
-        label_explanation : str  — what this class means
-        confidence_note   : str  — interpretation of the confidence score
-        disclaimer        : str  — standard educational disclaimer
-    """
     label_explanation = MRI_CLASS_EXPLANATIONS.get(
         label,
         "The model returned an unrecognised class label.  "
         "This may indicate a problem with the uploaded image or model."
     )
 
-    # Give the user a plain-language confidence interpretation
+                                                              
     if confidence >= 0.90:
         confidence_note = (
             f"The model assigned a confidence of {confidence:.1%} to this prediction, "
@@ -116,18 +87,6 @@ def explain_mri_prediction(label: str, confidence: float, all_probs: dict) -> di
 
 
 def explain_lab_result(result: dict) -> str:
-    """
-    Generate a one- or two-sentence plain-language explanation for a
-    single classified laboratory result.
-
-    Parameters
-    ----------
-    result : dict — one item from reference_comparison.compare_all_results()
-
-    Returns
-    -------
-    str — a plain-language explanation of the result
-    """
     name = result.get("display_name", "This test")
     value = result.get("value")
     unit = result.get("unit", "")
@@ -158,7 +117,7 @@ def explain_lab_result(result: dict) -> str:
 
     range_str = ""
     if low is not None and high is not None:
-        range_str = f" (reference range: {low}–{high}{unit_str})"
+        range_str = f" (reference range: {low}-{high}{unit_str})"
 
     source_note = ""
     if range_source == "config_fallback":
@@ -178,7 +137,7 @@ def explain_lab_result(result: dict) -> str:
             f"{name}: The extracted value of {value_str} is below the lower "
             f"limit of the reference range{range_str}.{source_note}"
         )
-    else:  # STATUS_ABOVE
+    else:                
         explanation = (
             f"{name}: The extracted value of {value_str} is above the upper "
             f"limit of the reference range{range_str}.{source_note}"
@@ -188,21 +147,10 @@ def explain_lab_result(result: dict) -> str:
 
 
 def explain_all_lab_results(compared_results: list[dict]) -> list[str]:
-    """
-    Generate plain-language explanations for every laboratory result.
-
-    Returns a list of explanation strings in the same order as the input.
-    """
     return [explain_lab_result(r) for r in compared_results]
 
 
 def generate_report_summary(compared_results: list[dict]) -> str:
-    """
-    Generate a short summary paragraph describing the overall findings
-    across all processed laboratory tests.
-
-    This is intentionally high-level and avoids medical interpretation.
-    """
     if not compared_results:
         return (
             "No laboratory values could be recognised in the uploaded document.  "
@@ -239,10 +187,6 @@ def generate_report_summary(compared_results: list[dict]) -> str:
     return "  ".join(parts)
 
 
-# ---------------------------------------------------------------------------
-# Optional Gemini LLM Analysis (uses GEMINI_API_KEY from .env / environment)
-# ---------------------------------------------------------------------------
-
 AI_DOCTOR_DISCLAIMER = (
     "**Important Notice:** This is AI-generated educational advice based on "
     "automated OCR extraction and may contain errors or omissions. It is not a "
@@ -252,7 +196,6 @@ AI_DOCTOR_DISCLAIMER = (
 
 
 def _load_env_file() -> None:
-    """Load key=value pairs from PROJECT_ROOT/.env without overriding existing env vars."""
     env_path = os.path.join(PROJECT_ROOT, ".env")
     if not os.path.isfile(env_path):
         return
@@ -271,39 +214,45 @@ def _load_env_file() -> None:
         return
 
 
-def get_gemini_api_key() -> str:
-    """Return the configured Gemini API key, or an empty string if not set."""
+PLACEHOLDER_KEYS = {
+    "your_gemini_api_key_here",
+    "your_gemini_api_key_2_here",
+    "your_gemini_api_key_3_here",
+    "your_gemini_api_key_4_here",
+}
+
+
+def get_gemini_api_keys() -> list[str]:
     _load_env_file()
-    key = os.environ.get("GEMINI_API_KEY", "").strip()
-    if key == "your_gemini_api_key_here":
-        return ""
-    return key
+    keys = []
+    for var in ("GEMINI_API_KEY", "GEMINI_API_KEY_2", "GEMINI_API_KEY_3", "GEMINI_API_KEY_4"):
+        val = os.environ.get(var, "").strip()
+        if val and val not in PLACEHOLDER_KEYS and val not in keys:
+            keys.append(val)
+    return keys
+
+
+def get_gemini_api_key() -> str:
+    keys = get_gemini_api_keys()
+    return keys[0] if keys else ""
 
 
 def _call_gemini_api(prompt: str) -> dict:
-    """
-    Send a prompt to the configured Google Gemini model and return a structured
-    response dict: {success, analysis, error, model}.
-    """
     _load_env_file()
-    api_key = get_gemini_api_key()
+    keys = get_gemini_api_keys()
     model = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite").strip() or "gemini-3.1-flash-lite"
 
-    if not api_key:
+    if not keys:
         return {
             "success": False,
             "analysis": "",
             "error": (
-                "No Gemini API key configured. Add your key to `GEMINI_API_KEY` "
+                "No Gemini API key configured. Add your key(s) to `GEMINI_API_KEY` "
                 "in the `.env` file in the project root."
             ),
             "model": model,
         }
 
-    url = (
-        f"https://generativelanguage.googleapis.com/v1beta/models/"
-        f"{model}:generateContent?key={api_key}"
-    )
     body = json.dumps(
         {
             "contents": [{"parts": [{"text": prompt}]}],
@@ -311,60 +260,43 @@ def _call_gemini_api(prompt: str) -> dict:
         }
     ).encode("utf-8")
 
-    req = urllib.request.Request(
-        url,
-        data=body,
-        headers={"Content-Type": "application/json"},
-        method="POST",
-    )
+    last_error = "The AI analysis engine is unavailable right now. Please try again later."
+    for api_key in keys:
+        url = (
+            f"https://generativelanguage.googleapis.com/v1beta/models/"
+            f"{model}:generateContent?key={api_key}"
+        )
+        req = urllib.request.Request(
+            url,
+            data=body,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            candidates = data.get("candidates") or []
+            parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+            text = "".join(p.get("text", "") for p in parts).strip()
+            if text:
+                if "qualified doctor" not in text.lower() and "opinion of a" not in text.lower():
+                    text = f"{text}\n\n---\n{AI_DOCTOR_DISCLAIMER}"
+                return {"success": True, "analysis": text, "error": None, "model": model}
+            last_error = "AI engine returned an empty response."
+        except urllib.error.HTTPError as exc:
+            if exc.code in (429, 503):
+                last_error = "The AI analysis engine is unavailable right now. Please try again later."
+                continue
+            err_body = exc.read().decode("utf-8", errors="ignore")
+            last_error = f"AI API HTTP error ({exc.code}): {err_body[:300]}"
+        except Exception as exc:
+            last_error = f"AI API request failed: {exc}"
+            continue
 
-    try:
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            data = json.loads(resp.read().decode("utf-8"))
-        candidates = data.get("candidates") or []
-        parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
-        text = "".join(p.get("text", "") for p in parts).strip()
-        if not text:
-            return {
-                "success": False,
-                "analysis": "",
-                "error": "AI engine returned an empty response.",
-                "model": model,
-            }
-        # Guarantee the required AI/doctor disclaimer is always present at the end.
-        if "qualified doctor" not in text.lower() and "opinion of a" not in text.lower():
-            text = f"{text}\n\n---\n{AI_DOCTOR_DISCLAIMER}"
-        return {"success": True, "analysis": text, "error": None, "model": model}
-    except urllib.error.HTTPError as exc:
-        if exc.code in (429, 503):
-            return {
-                "success": False,
-                "analysis": "",
-                "error": "The AI analysis engine is unavailable right now. Please try again later.",
-                "model": model,
-            }
-        err_body = exc.read().decode("utf-8", errors="ignore")
-        return {
-            "success": False,
-            "analysis": "",
-            "error": f"AI API HTTP error ({exc.code}): {err_body[:300]}",
-            "model": model,
-        }
-    except Exception as exc:
-        return {
-            "success": False,
-            "analysis": "",
-            "error": f"AI API request failed: {exc}",
-            "model": model,
-        }
+    return {"success": False, "analysis": "", "error": last_error, "model": model}
 
 
 def generate_gemini_report_analysis(compared_results: list[dict]) -> dict:
-    """
-    Call the Google Gemini REST API to generate a detailed educational analysis
-    of the structured laboratory results, including general measures the user
-    can consider and a mandatory AI/doctor disclaimer at the end.
-    """
     if not compared_results:
         return {
             "success": False,
@@ -373,7 +305,7 @@ def generate_gemini_report_analysis(compared_results: list[dict]) -> dict:
             "model": os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite"),
         }
 
-    # Send only the structured lab results (no raw personal identifiers).
+                                                                         
     structured_payload = [
         {
             "test": r.get("display_name"),
@@ -414,11 +346,6 @@ def generate_gemini_report_analysis(compared_results: list[dict]) -> dict:
 
 
 def generate_gemini_mri_analysis(label: str, confidence: float, all_probs: dict) -> dict:
-    """
-    Call the Google Gemini REST API to generate a detailed educational explanation
-    of a brain MRI classification result, potential issues/considerations, and
-    recommended non-prescriptive measures, ending with a mandatory AI/doctor disclaimer.
-    """
     if not label or not all_probs:
         return {
             "success": False,
